@@ -21,7 +21,7 @@ const notifications = mongoose.model('notification')
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
-app.use('/uploads', express.static('public/uploads'))
+//app.use('/uploads', express.static('public/uploads'))
 
 // mock data for now, until the database is set up next sprint
 app.get('/api/mockData', (req, res) => {
@@ -39,11 +39,15 @@ const updateMockData = (item, newData) => {
 // taken from express lecture notes
 // enable file uploads saved to disk in a directory named 'public/uploads'
 // creates functions storage.getDestination and storage.getFilename
-export const storage = multer.diskStorage({
+
+export const storage = multer.memoryStorage()
+const upload = multer({
+    storage: storage,
     // saves uploaded files into directory public/uploads
-    destination: function (req, file, cb) {
-        cb(null, 'public/uploads')
-    },
+    //adjust away from local
+    //destination: function (req, file, cb) {
+    //    cb(null, 'public/uploads')
+    //},
     // creates filename based on current time
     filename: function (req, file, cb) {
         cb(
@@ -53,7 +57,7 @@ export const storage = multer.diskStorage({
     },
 })
 
-const upload = multer({ storage: storage })
+//const upload = multer({ storage: storage })
 
 // reset array to be used before each test to avoid post tests from affecting
 // later tests in checking length of array
@@ -134,15 +138,15 @@ app.post('/api/posts', upload.single('image'), async (req, res) => {
     const newPost = {
         id: crypto.randomUUID(),
         email: currentUser.email,
-        username: currentUser.profile.name,
-        pfp: currentUser.profile.picture,
+        username: profile.name,
+        pfp: profile.picture,
         category: category || 'lost',
         title: title.trim(),
         desc: desc.trim(),
         date,
         time,
         location,
-        ...(req.file && { image: `/uploads/${req.file.filename}` }),
+        image: req.file ? await uploadImage(req.file) : null,
         includeBounty,
         bounty: includeBounty ? bounty.trim() : '',
     }
@@ -198,7 +202,7 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         time,
         location,
         image: req.file 
-        ? `/uploads/${req.file.filename}` 
+        ? await uploadImage(req.file) 
         : targetPost.image,
         includeBounty,
         bounty,
@@ -245,6 +249,78 @@ app.post('/api/posts/resolved', (req, res) => {
     resolvedPosts.insertOne(post)
     //resolvedPosts.unshift(post)
     res.status(201).json(post)
+})
+
+//Use for images
+const getBucket = () => {
+    return new mongoose.mongo.GridFSBucket(
+        mongoose.connection.db,
+        {
+            bucketName: 'uploads'
+        }
+    )
+}
+
+const uploadImage = async (file) => {
+    if (!file) {
+        return null
+    }
+    const bucket = getBucket()
+    return new Promise((resolve, reject) => {
+        const stream = bucket.openUploadStream(
+            file.originalname,
+            {
+                metadata: {
+                    contentType: file.mimetype
+                }
+            }
+        )
+        stream.on('error', reject)
+        stream.on('finish', () => {
+            resolve(`/uploads/${stream.id.toString()}`)
+        })
+        stream.end(file.buffer)
+    })
+}
+
+//route for serving images. might be better way to handle this
+app.get('/uploads/:id', async (req, res) => {
+    try {
+    const {id} = req.params
+    if (!mongoose.isObjectIdOrHexString(id)) {
+    return res.status(400).json({
+        error: 'Invalid image ID'
+    })
+    }
+    const fileId = new mongoose.Types.ObjectId(id)
+    const bucket = getBucket()
+    const file = await bucket.find({
+        _id: fileId
+    }).next()
+    if (!file) {
+        return res.status(404).json({
+            error: 'No image found'
+        })
+    }
+    res.set('Content-Type', file.metadata?.contentType || 'application/octet-stream')
+        const stream = bucket.openDownloadStream(fileId)
+        stream.on('error', (error) => {
+            console.error(error)
+            if (!res.headersSent) {
+                res.status(500).end()
+            } else {
+                res.destroy(error)
+            }
+        })
+        stream.pipe(res)
+        } catch (error) {
+        console.error(error)
+        if (!res.headersSent) {
+            res.status(500).json({
+                error: 'Failed to retrieve image'
+            })
+        }
+    }
 })
 
 // Default profile
@@ -322,7 +398,7 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
         name: name.trim(),
         bio: (bio || '').trim(),
         picture: req.file
-            ? (req.file && { image: `/uploads/${req.file.filename}` }).image
+            ? await uploadImage(req.file)
             : profile.picture,
         email: temp.email,
     }
@@ -611,7 +687,7 @@ app.post(
                     : convo.owners[other],
             text: text.trim(),
             image: req.file
-                ? (req.file && { image: `/uploads/${req.file.filename}` }).image
+                ? await uploadImage(req.file)
                 : null,
             time: new Date().toLocaleTimeString('en-US', {
                 hour: 'numeric',
@@ -619,7 +695,8 @@ app.post(
             }),
             createdAt: new Date().toISOString(),
         }
-        // console.log(message)
+        console.log(message)
+        console.log("mark")
         console.log(convo)
         const sentMessage = await messages.insertOne(message)
         console.log(sentMessage)
@@ -669,6 +746,7 @@ const checkPassword = async (password, hash) => {
     const passCheck = await bcrypt.compare(password, hash)
     return passCheck
 }
+
 
 app.post('/api/account/password', async (req, res) => {
     //This do be broken
@@ -749,12 +827,12 @@ app.post('/api/account/create', async (req, res) => {
         securityAnswer: hash2,
         profile: tempProfile.insertedId,
     }
-    users.insertOne(newUser)
+    await users.insertOne(newUser)
     //users.push(newUser)
     //updateMockData('users', users)
     currentUser = newUser
     profile = baseProfile
-    updateMockData('profile', newUser.profile)
+    //updateMockData('profile', newUser.profile)
     sendToken(res, email)
     res.json({ message: 'Account created' })
 })
