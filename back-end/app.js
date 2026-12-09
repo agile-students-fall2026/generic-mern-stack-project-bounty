@@ -183,7 +183,7 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
             .status(400)
             .json({ error: 'If including bounty, bounty is required' })
     }
-    const existing = await posts.findOne({id: id})
+    const existing = await posts.findOne({ id: id })
     if (!existing) {
         return res
             .status(400)
@@ -201,9 +201,7 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         date,
         time,
         location,
-        image: req.file 
-        ? await uploadImage(req.file) 
-        : targetPost.image,
+        image: req.file ? await uploadImage(req.file) : targetPost.image,
         includeBounty,
         bounty,
     }
@@ -253,12 +251,9 @@ app.post('/api/posts/resolved', (req, res) => {
 
 //Use for images
 const getBucket = () => {
-    return new mongoose.mongo.GridFSBucket(
-        mongoose.connection.db,
-        {
-            bucketName: 'uploads'
-        }
-    )
+    return new mongoose.mongo.GridFSBucket(mongoose.connection.db, {
+        bucketName: 'uploads',
+    })
 }
 
 const uploadImage = async (file) => {
@@ -267,14 +262,11 @@ const uploadImage = async (file) => {
     }
     const bucket = getBucket()
     return new Promise((resolve, reject) => {
-        const stream = bucket.openUploadStream(
-            file.originalname,
-            {
-                metadata: {
-                    contentType: file.mimetype
-                }
-            }
-        )
+        const stream = bucket.openUploadStream(file.originalname, {
+            metadata: {
+                contentType: file.mimetype,
+            },
+        })
         stream.on('error', reject)
         stream.on('finish', () => {
             resolve(`/uploads/${stream.id.toString()}`)
@@ -286,23 +278,28 @@ const uploadImage = async (file) => {
 //route for serving images. might be better way to handle this
 app.get('/uploads/:id', async (req, res) => {
     try {
-    const {id} = req.params
-    if (!mongoose.isObjectIdOrHexString(id)) {
-    return res.status(400).json({
-        error: 'Invalid image ID'
-    })
-    }
-    const fileId = new mongoose.Types.ObjectId(id)
-    const bucket = getBucket()
-    const file = await bucket.find({
-        _id: fileId
-    }).next()
-    if (!file) {
-        return res.status(404).json({
-            error: 'No image found'
-        })
-    }
-    res.set('Content-Type', file.metadata?.contentType || 'application/octet-stream')
+        const { id } = req.params
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).json({
+                error: 'Invalid image ID',
+            })
+        }
+        const fileId = new mongoose.Types.ObjectId(id)
+        const bucket = getBucket()
+        const file = await bucket
+            .find({
+                _id: fileId,
+            })
+            .next()
+        if (!file) {
+            return res.status(404).json({
+                error: 'No image found',
+            })
+        }
+        res.set(
+            'Content-Type',
+            file.metadata?.contentType || 'application/octet-stream'
+        )
         const stream = bucket.openDownloadStream(fileId)
         stream.on('error', (error) => {
             console.error(error)
@@ -313,11 +310,11 @@ app.get('/uploads/:id', async (req, res) => {
             }
         })
         stream.pipe(res)
-        } catch (error) {
+    } catch (error) {
         console.error(error)
         if (!res.headersSent) {
             res.status(500).json({
-                error: 'Failed to retrieve image'
+                error: 'Failed to retrieve image',
             })
         }
     }
@@ -331,7 +328,7 @@ app.get('/api/profile', async (req, res) => {
     if (!currentUser) {
         return res.status(401).json({ error: 'You need to be logged in.' })
     }
-    profile = await profiles.findOne({email: currentUser.email})
+    profile = await profiles.findOne({ email: currentUser.email })
     //profile = currentUser.profile
     res.json(profile)
 })
@@ -397,9 +394,7 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
     const tempProfile = {
         name: name.trim(),
         bio: (bio || '').trim(),
-        picture: req.file
-            ? await uploadImage(req.file)
-            : profile.picture,
+        picture: req.file ? await uploadImage(req.file) : profile.picture,
         email: temp.email,
     }
     await profiles.replaceOne({ email: currentUser.email }, tempProfile)
@@ -686,9 +681,7 @@ app.post(
                     ? currentUser.email
                     : convo.owners[other],
             text: text.trim(),
-            image: req.file
-                ? await uploadImage(req.file)
-                : null,
+            image: req.file ? await uploadImage(req.file) : null,
             time: new Date().toLocaleTimeString('en-US', {
                 hour: 'numeric',
                 minute: '2-digit',
@@ -696,7 +689,7 @@ app.post(
             createdAt: new Date().toISOString(),
         }
         console.log(message)
-        console.log("mark")
+        console.log('mark')
         console.log(convo)
         const sentMessage = await messages.insertOne(message)
         console.log(sentMessage)
@@ -705,7 +698,9 @@ app.post(
             { $push: { messages: sentMessage._id } }
         )
         const senderIndex = convo.owners.indexOf(message.sender)
-        const recipientEmail = convo.owners.find((e) => e && e !== message.sender)
+        const recipientEmail = convo.owners.find(
+            (e) => e && e !== message.sender
+        )
         if (recipientEmail) {
             await notifications.create({
                 id: crypto.randomUUID(),
@@ -747,7 +742,6 @@ const checkPassword = async (password, hash) => {
     return passCheck
 }
 
-
 app.post('/api/account/password', async (req, res) => {
     //This do be broken
     const { currentPassword, newPassword } = req.body
@@ -775,8 +769,11 @@ app.post('/api/account/password', async (req, res) => {
         })
     }
     const hash = await generateHash(newPassword)
-    await users.updateOne({email: currentUser.email}, {$set: {password : hash}})
-    currentUser = await users.findOne({email: currentUser.email})
+    await users.updateOne(
+        { email: currentUser.email },
+        { $set: { password: hash } }
+    )
+    currentUser = await users.findOne({ email: currentUser.email })
     //users.updateOne()
     //updateMockData('users', users)
     res.json({ message: 'Password updated' })
