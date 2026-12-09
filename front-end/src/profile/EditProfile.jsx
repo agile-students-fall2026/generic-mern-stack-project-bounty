@@ -10,8 +10,8 @@ function EditProfile({ profile, onSave, onCancel, callProfile, switchMode }) {
 
     const updateProfileData = (e) => {
         const formData = new FormData()
-        formData.append('name', name.trim())
-        formData.append('bio', bio.trim())
+        formData.append('name', name ? name.trim() : name)
+        formData.append('bio', bio ? bio.trim() : bio)
         if (pictureFile) {
             formData.append('image', pictureFile)
         } else {

@@ -249,11 +249,12 @@ app.post('/api/posts/resolved', (req, res) => {
 let profile = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile
 
 //use as a backup
-app.get('/api/profile', (req, res) => {
+app.get('/api/profile', async (req, res) => {
     if (!currentUser) {
         return res.status(401).json({ error: 'You need to be logged in.' })
     }
-    profile = currentUser.profile
+    profile = await profiles.findOne({email: currentUser.email})
+    //profile = currentUser.profile
     res.json(profile)
 })
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
@@ -314,16 +315,16 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
     if (!name || !name.trim()) {
         return res.status(400).json({ error: 'Name is required' })
     }
-    //const temp = currentUser
+    const temp = currentUser
     const tempProfile = {
         name: name.trim(),
         bio: (bio || '').trim(),
         picture: req.file
             ? (req.file && { image: `/uploads/${req.file.filename}` }).image
-            : temp.profile.picture,
+            : profile.picture,
         email: temp.email,
     }
-    profile.replaceOne({ email: currentUser.email }, tempProfile)
+    await profiles.replaceOne({ email: currentUser.email }, tempProfile)
     //users[currentUser] = temp;
     //updateMockData("users", users);
     //updateMockData('profile', temp.profile);
@@ -694,9 +695,11 @@ app.post('/api/account/password', async (req, res) => {
             error: 'New password must be different from your current one.',
         })
     }
-    currentUser.password = await generateHash(newPassword)
+    const hash = await generateHash(newPassword)
+    await users.updateOne({email: currentUser.email}, {$set: {password : hash}})
+    currentUser = await users.findOne({email: currentUser.email})
     //users.updateOne()
-    updateMockData('users', users)
+    //updateMockData('users', users)
     res.json({ message: 'Password updated' })
 })
 
