@@ -321,7 +321,7 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
         bio: (bio || '').trim(),
         picture: req.file
             ? (req.file && { image: `/uploads/${req.file.filename}` }).image
-            : temp.profile.picture,
+            : profile.picture,
         email: temp.email,
     }
     await profiles.replaceOne({ email: currentUser.email }, tempProfile)
