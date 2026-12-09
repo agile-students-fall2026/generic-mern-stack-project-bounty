@@ -354,31 +354,31 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
     return res.json(profile)
 })
 
-export const resetNotifications = () => {
-    notifications = [
-        {
-            id: '0',
-            title: 'New message • Alice A.',
-            description: 'Hey, did you find my wallet?',
-            time: 'Today · 2:04 PM',
-            read: false,
-            link: 'Open Conversation',
-            path: '/messages/0',
-            pfp: 'https://picsum.photos/200?random=1',
-        },
-        {
-            id: '2',
-            title: 'New message • Bob B.',
-            description: 'I think I found your keys!',
-            time: 'Today · 1:35 PM',
-            read: false,
-            link: 'Open Conversation',
-            path: '/messages/2',
-            pfp: 'https://picsum.photos/200?random=3',
-        },
-    ]
-    updateMockData('notifications', notifications)
-}
+// export const resetNotifications = () => {
+//     notifications = [
+//         {
+//             id: '0',
+//             title: 'New message • Alice A.',
+//             description: 'Hey, did you find my wallet?',
+//             time: 'Today · 2:04 PM',
+//             read: false,
+//             link: 'Open Conversation',
+//             path: '/messages/0',
+//             pfp: 'https://picsum.photos/200?random=1',
+//         },
+//         {
+//             id: '2',
+//             title: 'New message • Bob B.',
+//             description: 'I think I found your keys!',
+//             time: 'Today · 1:35 PM',
+//             read: false,
+//             link: 'Open Conversation',
+//             path: '/messages/2',
+//             pfp: 'https://picsum.photos/200?random=3',
+//         },
+//     ]
+//     updateMockData('notifications', notifications)
+// }
 
 app.get('/api/notifications', requireAuth, async (req, res) => {
     res.json(
