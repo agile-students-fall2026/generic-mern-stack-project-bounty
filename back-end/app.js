@@ -625,11 +625,10 @@ app.post(
             { id: req.params.id },
             { $push: { messages: sentMessage._id } }
         )
-        //convo.messages.push(message)
-        //convo.read = message.sender === currentUser.email
-        //I have no idea what's happening here ngl
-        if (message.sender !== currentUser.email) {
-            notifications.unshift({
+        const senderIndex = convo.owners.indexOf(message.sender)
+        const recipientEmail = convo.owners.find((e) => e && e !== message.sender)
+        if (recipientEmail) {
+            await notifications.create({
                 id: crypto.randomUUID(),
                 email: recipientEmail,
                 title: `New message • ${convo.username[senderIndex] ?? ''}`,
@@ -704,16 +703,15 @@ app.post('/api/account/password', async (req, res) => {
 })
 
 app.get('/api/profile/security/:email', async (req, res) => {
-    const existing = await users.find({ email: req.params.email })
+    const existing = await users.findOne({ email: req.params.email })
     //const existing = users.some((u) => String(u.email) === req.params.email)
-    if (existing.length == 0) {
+    if (!existing) {
         return res
             .status(401)
             .json({ error: 'Account with email does not exists.' })
     }
-    const user = await users.find({ email: req.params.email })
     //const user = users.find((u) => String(u.email) === req.params.email)
-    res.json(user.securityQuestion)
+    res.json(existing.securityQuestion)
 })
 
 //To be assigned to a profile by default
@@ -797,7 +795,7 @@ app.post('/api/account/recovery', async (req, res) => {
     const hash = await generateHash(password)
     const modification = user
     modification['password'] = hash
-    users.updateOne({ email: email }, { $set: { password: hash } })
+    await users.updateOne({ email: email }, { $set: { password: hash } })
     //users[user] = modification
     //updateMockData('users', users)
     res.json({ message: 'Logged in' })
