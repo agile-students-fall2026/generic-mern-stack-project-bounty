@@ -106,21 +106,18 @@ app.get('/api/user', (req, res) => {
 })
 
 app.get('/api/posts', async (req, res) => {
-    res.json(await posts.find())
+    res.json(await posts.find().sort({ _id: -1 }))
 })
 
-app.post('/api/posts', upload.single('image'), (req, res) => {
+app.post('/api/posts', upload.single('image'), async (req, res) => {
     const {
-        email,
-        username,
-        pfp,
         category,
         title,
         desc,
         date,
         time,
         location,
-        includeBounty,
+        // includeBounty,
         bounty,
     } = req.body
     if (!title || !title.trim() || !desc || !desc.trim()) {
@@ -128,6 +125,7 @@ app.post('/api/posts', upload.single('image'), (req, res) => {
             .status(400)
             .json({ error: 'Title and description are required' })
     }
+    const includeBounty = req.body.includeBounty === 'true'
     if (includeBounty && (!bounty || !bounty.trim())) {
         return res
             .status(400)
@@ -136,8 +134,8 @@ app.post('/api/posts', upload.single('image'), (req, res) => {
     const newPost = {
         id: crypto.randomUUID(),
         email: currentUser.email,
-        username: profile.name,
-        pfp,
+        username: currentUser.profile.name,
+        pfp: currentUser.profile.picture,
         category: category || 'lost',
         title: title.trim(),
         desc: desc.trim(),
@@ -146,9 +144,10 @@ app.post('/api/posts', upload.single('image'), (req, res) => {
         location,
         ...(req.file && { image: `/uploads/${req.file.filename}` }),
         includeBounty,
-        bounty,
+        bounty: includeBounty ? bounty.trim() : '',
     }
-    posts.insertOne(newPost)
+    // posts.insertOne(newPost)
+    await posts.create(newPost)
     // successfully created new post
     res.status(201).json(newPost)
 })
@@ -166,7 +165,7 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         time,
         location,
         image,
-        includeBounty,
+        // includeBounty,
         bounty,
     } = req.body
     if (!title || !title.trim() || !desc || !desc.trim()) {
@@ -174,13 +173,14 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
             .status(400)
             .json({ error: 'Title and description are required' })
     }
+    const includeBounty = req.body.includeBounty === 'true'
     if (includeBounty && (!bounty || !bounty.trim())) {
         return res
             .status(400)
             .json({ error: 'If including bounty, bounty is required' })
     }
-    const existing = await posts.findOne({ id: id })
-    if (existing.length == 0) {
+    const existing = await posts.findOne({id: id})
+    if (!existing) {
         return res
             .status(400)
             .json({ error: 'Trying to edit a non existing post' })
@@ -197,7 +197,9 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         date,
         time,
         location,
-        image: req.file ? `/uploads/${req.file.filename}` : image,
+        image: req.file 
+        ? `/uploads/${req.file.filename}` 
+        : targetPost.image,
         includeBounty,
         bounty,
     }
@@ -218,7 +220,7 @@ app.delete('/api/posts/:id', async (req, res) => {
     if (existing.length == 0) {
         return res.status(404).json({ error: 'Post id not found' })
     }
-    posts.deleteOne({ id: id })
+    await posts.deleteOne({ id: id })
     //updateMockData('posts', posts)
     res.status(200).json({ message: 'success delete' })
 })
