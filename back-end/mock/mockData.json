@@ -241,11 +241,11 @@
     }
   ],
   "profile": {
-    "_id": "6b1904255864a2df511fdfca",
-    "name": "asd",
-    "bio": "asd",
-    "picture": "/uploads/image-1796816980105.png",
-    "email": "al9106@nyu.edu",
+    "_id": "6b195ec82074c4174ddf9d74",
+    "name": "Username A",
+    "bio": "Lorem ipsum dolor sit amet",
+    "picture": "https://picsum.photos/200?random=0",
+    "email": "time@gmail.com",
     "__v": 0
   }
 }

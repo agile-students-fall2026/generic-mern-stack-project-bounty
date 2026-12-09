@@ -55,6 +55,7 @@ const messageSchema = new mongoose.Schema({
     id: String,
     sender: String,
     text: String,
+    image: String,
     time: String,
 })
 
