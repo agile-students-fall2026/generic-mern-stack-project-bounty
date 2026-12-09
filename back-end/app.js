@@ -696,7 +696,7 @@ app.post('/api/account/password', async (req, res) => {
         })
     }
     const hash = await generateHash(newPassword)
-    await users.updateOne({email: currentUser.email}, {password : hash})
+    await users.updateOne({email: currentUser.email}, {$set: {password : hash}})
     currentUser = await users.findOne({email: currentUser.email})
     //users.updateOne()
     //updateMockData('users', users)
