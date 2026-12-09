@@ -695,9 +695,11 @@ app.post('/api/account/password', async (req, res) => {
             error: 'New password must be different from your current one.',
         })
     }
-    currentUser.password = await generateHash(newPassword)
+    const hash = await generateHash(newPassword)
+    await users.updateOne({email: currentUser.email}, {password : hash})
+    currentUser = await users.findOne({email: currentUser.email})
     //users.updateOne()
-    updateMockData('users', users)
+    //updateMockData('users', users)
     res.json({ message: 'Password updated' })
 })
 
