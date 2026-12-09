@@ -27,8 +27,10 @@ const PrivateChat = ({
         })
     }, [conversations])
 
+    const userIndex = convo.owners[0] === currentUser.email ? 0 : 1
+
     useEffect(() => {
-        if (!convo || convo.read) return
+        if (!convo || convo.read[userIndex]) return
         fetch('/api/user')
             .then((res) => {
                 if (!res.ok) throw new Error('Failed to fetch profile')
@@ -40,17 +42,21 @@ const PrivateChat = ({
             .catch((err) => console.error(err))
 
         fetch(`/api/conversations/${id}/read`, { method: 'PATCH' })
-            .then((res) => {
+            .then(async (res) => {
                 if (!res.ok)
                     throw new Error('Failed to mark conversation as read')
                 setConversations((prev) =>
                     prev.map((c) =>
-                        String(c.id) === id ? { ...c, read: true } : c
+                        String(c.id) === id ? { 
+                            ...c, 
+                            lastread: c.lastread.map((r, i) => i === userIndex ? new Date().toISOString() : c.lastread[i]),
+                            read: c.read.map((r, i) => i === userIndex ? true : false) 
+                        } : c
                     )
                 )
             })
             .catch((err) => console.error(err))
-    }, [id, convo?.read, setConversations])
+    }, [id, convo?.read[userIndex], setConversations])
 
     const otherIndex = convo.owners.findIndex(owner => owner !== currentUser.email)
 
@@ -107,7 +113,15 @@ const PrivateChat = ({
 
     return (
         <div className="privateChat">
-            <Link to="/messages">Back to Messages</Link>
+            <Link className='backM' to="/messages">
+                <link
+                    rel="stylesheet"
+                    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
+                />
+                <span className="material-symbols-outlined">
+                    arrow_back
+                </span>
+            </Link>
 
             <div className="chatUser">
                 <img className="chatAvatar" src={convo.pfp[otherIndex]} alt="" />
@@ -128,7 +142,7 @@ const PrivateChat = ({
                         <div className="chatBubble">{m.text}</div>
                             {m.image && <div className="chatBubble"><img src={m.image}/></div>}
                         <span>
-                            {m.sender === currentUser.email ? currentUser.email : convo.owners[otherIndex]} · {m.time}
+                            {m.sender === currentUser.email ? currentUser.email : convo.owners[otherIndex]} · {m.time}{m.sender === currentUser.email && (<> · {m.createdAt > convo.lastread[otherIndex] ? `Unread` : `Read`}</>)}
                         </span>
                     </div>
                 ))}

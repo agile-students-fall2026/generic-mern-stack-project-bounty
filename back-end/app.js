@@ -500,7 +500,8 @@ app.post('/api/conversations', (req, res) => {
         location: location ?? '',
         includeBounty: includeBounty ?? false,
         bounty: bounty ?? '',
-        read: true,
+        lastread: [new Date().toISOString(), new Date().toISOString()],
+        read: [true, true],
         messages: [],
     }
     conversations.unshift(convo)
@@ -513,7 +514,10 @@ app.patch('/api/conversations/:id/read', (req, res) => {
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
-    convo.read = true
+    const userIndex = convo.owners[0] === currentUser?.email ? 0 : 1
+    convo.lastread[userIndex] = new Date().toISOString()
+    convo.read[userIndex] = true
+    updateMockData('conversations', conversations)
     res.json(convo)
 })
 
@@ -552,7 +556,10 @@ app.post(
         }
         // console.log(message)
         convo.messages.push(message)
-        convo.read = message.sender === currentUser.email
+        const userIndex = convo.owners[0] === currentUser?.email ? 0 : 1
+        convo.read[userIndex] = message.sender === currentUser.email
+        convo.read[1 - userIndex] = false
+        convo.lastread[userIndex] = new Date().toISOString()
 
         if (message.sender !== currentUser.email) {
             notifications.unshift({

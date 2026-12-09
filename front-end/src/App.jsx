@@ -131,7 +131,7 @@ function App() {
                 String(c.id) === String(convoId)
                     ? {
                           ...c,
-                          read: sender === 'you',
+                          read: c.read.map((r, i) => i === c.owners.findIndex(o => o === currentUser.email) ? true : false),
                           messages: [...c.messages, message],
                       }
                     : c
