@@ -31,7 +31,7 @@ const postSchema = new mongoose.Schema({
     date: String,
     time: String,
     location: String,
-    image: String, 
+    image: String,
     includeBounty: Boolean,
     bounty: Number,
 })
