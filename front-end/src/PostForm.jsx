@@ -53,6 +53,7 @@ const PostForm = (props) => {
         post.append('email', formData.email)
         post.append('username', formData.username)
         post.append('pfp', formData.pfp)
+        post.set('includeBounty', String(formData.includeBounty))
 
         if (props.origin === 'publish') {
             fetch('/api/posts', {
