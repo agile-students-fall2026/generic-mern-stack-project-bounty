@@ -249,11 +249,12 @@ app.post('/api/posts/resolved', (req, res) => {
 let profile = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile
 
 //use as a backup
-app.get('/api/profile', (req, res) => {
+app.get('/api/profile', async (req, res) => {
     if (!currentUser) {
         return res.status(401).json({ error: 'You need to be logged in.' })
     }
-    profile = currentUser.profile
+    profile = await profiles.findOne({email: currentUser.email})
+    //profile = currentUser.profile
     res.json(profile)
 })
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
@@ -314,7 +315,7 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
     if (!name || !name.trim()) {
         return res.status(400).json({ error: 'Name is required' })
     }
-    //const temp = currentUser
+    const temp = currentUser
     const tempProfile = {
         name: name.trim(),
         bio: (bio || '').trim(),
@@ -323,7 +324,7 @@ app.post('/api/profile', upload.single('image'), async (req, res) => {
             : temp.profile.picture,
         email: temp.email,
     }
-    profile.replaceOne({ email: currentUser.email }, tempProfile)
+    await profiles.replaceOne({ email: currentUser.email }, tempProfile)
     //users[currentUser] = temp;
     //updateMockData("users", users);
     //updateMockData('profile', temp.profile);
