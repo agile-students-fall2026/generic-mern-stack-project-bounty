@@ -131,7 +131,7 @@ function App() {
                 String(c.id) === String(convoId)
                     ? {
                           ...c,
-                          read: sender === 'you',
+                          read: true,
                           messages: [...c.messages, message],
                       }
                     : c
