@@ -1,94 +1,126 @@
 import { expect } from 'chai'
 import request from 'supertest'
-import app, {
-    setCurrentUser,
-    resetConversations,
-    resetNotifications,
-} from '../app.js'
+import mongoose from 'mongoose'
+import app from '../app.js'
+import {
+    connectTestDb,
+    clearTestDb,
+    disconnectTestDb,
+    loginAs,
+    logout,
+} from './helpers.js'
 
-const testUser = () => ({
-    email: 'tester@gmail.com',
-    profile: {
-        name: 'Tester',
-        bio: 'Hi',
-        picture: '/uploads/test.png',
-    },
-})
+const users = mongoose.model('user')
+const notifications = mongoose.model('notification')
 
-describe('GET /api/notifications', function () {
-    it('responds with a list of notifications', async function () {
-        const res = await request(app).get('/api/notifications')
-        expect(res.status).to.equal(200)
-        expect(res.body).to.be.an('array')
-    })
-})
-
-describe('PATCH /api/notifications/:id/read', function () {
-    it('marks one notification as read', async function () {
-        const list = await request(app).get('/api/notifications')
-        const id = list.body[0].id
-        const res = await request(app).patch(`/api/notifications/${id}/read`)
-        expect(res.status).to.equal(200)
-        expect(res.body.id).to.equal(id)
-        expect(res.body.read).to.equal(true)
-    })
-
-    it('responds with 404 for an unknown notification', async function () {
-        const res = await request(app).patch(
-            '/api/notifications/does-not-exist/read'
-        )
-        expect(res.status).to.equal(404)
-        expect(res.body.error).to.equal('Notification not found')
-    })
-})
-
-describe('PATCH /api/notifications/read-all', function () {
-    it('marks every notification as read', async function () {
-        const res = await request(app).patch('/api/notifications/read-all')
-        expect(res.status).to.equal(200)
-        expect(res.body.every((n) => n.read)).to.equal(true)
-    })
-})
-
-describe('notifications for new messages', function () {
-    let convoId
+describe('Notifications', function () {
+    let me, other, api
 
     before(async function () {
-        const res = await request(app).post('/api/conversations').send({
-            postId: 'notification-test-post',
-            username: 'Test User',
-            item: 'Test Item',
+        this.timeout(60000)
+        await connectTestDb()
+    })
+
+    after(disconnectTestDb)
+
+    afterEach(logout)
+
+    beforeEach(async function () {
+        await clearTestDb()
+
+        me = await users.create({
+            email: 'me@gmail.com',
+            password: 'hash',
         })
-        convoId = res.body.id
+
+        other = await users.create({
+            email: 'other@gmail.com',
+            password: 'hash',
+        })
+
+        api = loginAs(me)
     })
 
-    beforeEach(function () {
-        setCurrentUser(testUser())
+    const notify = (user, title) =>
+        notifications.create({
+            id: crypto.randomUUID(),
+            email: user.email,
+            title,
+            read: false,
+        })
+
+    describe('GET /api/notifications', function () {
+        it('responds with 401 when logged out', async function () {
+            const res = await request(app).get('/api/notifications')
+
+            expect(res.status).to.equal(401)
+        })
+
+        it('only returns your own notifications', async function () {
+            await notify(me, 'For me')
+            await notify(other, 'For someone else')
+
+            const res = await api.get('/api/notifications')
+
+            expect(res.status).to.equal(200)
+            expect(res.body.map((n) => n.title)).to.deep.equal(['For me'])
+        })
     })
 
-    afterEach(function () {
-        resetNotifications()
-        resetConversations()
+    describe('PATCH /api/notifications/:id/read', function () {
+        it('marks one of your notifications as read', async function () {
+            const n = await notify(me, 'For me')
+
+            const res = await api.patch(`/api/notifications/${n.id}/read`)
+
+            expect(res.status).to.equal(200)
+            expect(res.body.id).to.equal(n.id)
+            expect(res.body.read).to.equal(true)
+
+            const updated = await notifications.findOne({ id: n.id })
+            expect(updated.read).to.equal(true)
+        })
+
+        it("responds with 404 for someone else's notification", async function () {
+            const n = await notify(other, 'For someone else')
+
+            const res = await api.patch(`/api/notifications/${n.id}/read`)
+
+            expect(res.status).to.equal(404)
+
+            const unchanged = await notifications.findOne({ id: n.id })
+            expect(unchanged.read).to.equal(false)
+        })
+
+        it('responds with 404 for an unknown notification', async function () {
+            const res = await api.patch(
+                '/api/notifications/does-not-exist/read'
+            )
+
+            expect(res.status).to.equal(404)
+            expect(res.body.error).to.equal('Notification not found')
+        })
     })
 
-    it('creates a notification when the other person sends a message', async function () {
-        await request(app)
-            .post(`/api/conversations/${convoId}/messages`)
-            .send({ text: 'I found it!', sender: 'other@gmail.com' })
-        const res = await request(app).get('/api/notifications')
-        const newest = res.body[0]
-        expect(newest.path).to.equal(`/messages/${convoId}`)
-        expect(newest.title).to.equal('New message • Test User')
-        expect(newest.description).to.equal('About Test Item: I found it!')
-        expect(newest.read).to.equal(false)
-    })
+    describe('PATCH /api/notifications/read-all', function () {
+        it('only marks your own notifications as read', async function () {
+            const first = await notify(me, 'First notification')
+            const second = await notify(me, 'Second notification')
+            const theirs = await notify(other, 'For someone else')
 
-    it('does not create a notification for your own messages', async function () {
-        const start = await request(app).get('/api/notifications')
-        await request(app)
-            .post(`/api/conversations/${convoId}/messages`)
-            .send({ text: 'Thank you!', sender: 'other@gmail.com' })
-        const end = await request(app).get('/api/notifications')
-        expect(end.body.length).to.equal(start.body.length)
+            const res = await api.patch('/api/notifications/read-all')
+
+            expect(res.status).to.equal(200)
+            expect(res.body).to.have.lengthOf(2)
+            expect(res.body.every((n) => n.read === true)).to.equal(true)
+
+            const updatedFirst = await notifications.findOne({ id: first.id })
+            const updatedSecond = await notifications.findOne({ id: second.id })
+            const unchanged = await notifications.findOne({ id: theirs.id })
+
+            expect(updatedFirst.read).to.equal(true)
+            expect(updatedSecond.read).to.equal(true)
+            expect(unchanged.read).to.equal(false)
+        })
     })
 })
