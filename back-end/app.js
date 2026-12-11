@@ -382,51 +382,53 @@ app.get('/api/account/me', requireAuth, (req, res) => {
     res.json({ email: req.user.email, profile: req.user.profile })
 })
 
-app.post('/api/profile', upload.single('image'), async (req, res) => {
-    if (!currentUser) {
-        return res.status(401).json({ error: 'You need to be logged in.' })
-    }
-    const { name, bio } = req.body
-    if (!name || !name.trim()) {
-        return res.status(400).json({ error: 'Name is required' })
-    }
-    const temp = currentUser
-    const tempProfile = {
-        name: name.trim(),
-        bio: (bio || '').trim(),
-        picture: req.file ? await uploadImage(req.file) : profile.picture,
-        email: temp.email,
-    }
-    await profiles.replaceOne({ email: currentUser.email }, tempProfile)
-    //users[currentUser] = temp;
-    //updateMockData("users", users);
-    //updateMockData('profile', temp.profile);
-    //posts = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).posts;
-    //posts.
-    ;(await posts.find({ email: currentUser.email })).forEach((post) => {
-        post.username = currentUser.profile.name
-        post.pfp = currentUser.profile.picture
-    })
-    //posts.forEach(post => {
-    //    if (post.email === users[currentUser].email) {
-    //        post.username = users[currentUser].profile.name;
-    //        post.pfp = users[currentUser].profile.picture;
-    //    }
-    //})
-    //updateMockData('posts', posts)
-    //POTENTIALLY NEEDS LOOKING AT
-    /*
-    updateMockData('conversations', JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations.map(convo => {
-        if (convo.owners.includes(users[currentUser].email)) {
-            const userIndex = convo.owners[0] === users[currentUser].email ? 0 : 1;
-            convo.username[userIndex] = users[currentUser].profile.name;
-            convo.pfp[userIndex] = users[currentUser].profile.picture;
+app.post(
+    '/api/profile',
+    requireAuth,
+    upload.single('image'),
+    async (req, res) => {
+        if (!currentUser) {
+            return res.status(401).json({ error: 'You need to be logged in.' })
         }
-        return convo;
-    }))
-    */
-    return res.json(profile)
-})
+        const { name, bio } = req.body
+        if (!name || !name.trim()) {
+            return res.status(400).json({ error: 'Name is required' })
+        }
+        const temp = req.user
+        const tempProfile = {
+            name: name.trim(),
+            bio: (bio || '').trim(),
+            picture: req.file ? await uploadImage(req.file) : profile.picture,
+            email: temp.email,
+        }
+        await profiles.replaceOne({ email: req.user.email }, tempProfile)
+        await posts.updateMany(
+            { email: req.user.email },
+            {
+                $set: {
+                    username: tempProfile.name,
+                    pfp: tempProfile.picture,
+                },
+            }
+        )
+        const convos = await conversations.find({ owners: req.user.email })
+        await Promise.all(
+            convos.map(async c => {
+                const index = c.owners.indexOf(req.user.email)
+                await conversations.updateOne(
+                    { _id: c._id }, 
+                    {
+                        $set: {
+                            [`username.${index}`]: tempProfile.name, 
+                            [`pfp.${index}`]: tempProfile.picture, 
+                        }
+                    }
+                )
+            })
+        )
+        return res.json(profile)
+    }
+)
 
 // export const resetNotifications = () => {
 //     notifications = [
@@ -850,7 +852,7 @@ app.post('/api/account/login', async (req, res) => {
     }
     currentUser = user
     profile = await profiles.findOne({ email: email })
-    updateMockData('profile', profile)
+    // updateMockData('profile', profile)
     sendToken(res, email)
     res.json({ message: 'Logged in' })
 })
