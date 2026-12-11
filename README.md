@@ -44,7 +44,7 @@ The app has two parts that run at the same time: an Express.js back-end and a Re
 ### 2. Set up and run the back-end
 
 1. Navigate into the back-end directory: `cd back-end`
-2. Copy the example settings file: `cp .env.example .env`
+2. Copy the example settings file and fill in the template accordingly: `cp .env.example .env`
 3. Run `npm install` to install all dependencies listed in the package.json file
 4. Run `npm run dev` to start the Express.js server at http://localhost:3000
 5. Leave this terminal running
