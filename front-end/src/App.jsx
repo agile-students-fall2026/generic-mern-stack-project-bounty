@@ -36,11 +36,16 @@ function App() {
     }, [isLoggedIn])
 
     useEffect(() => {
+        if (!isLoggedIn) {
+            setCurrentUser(null)
+            return
+        }
+
         fetch('/api/user')
             .then((res) => res.json())
             .then((user) => {
                 setCurrentUser(user)
-                console.log(user)
+                // console.log(user)
             })
             .catch((err) => console.error(err))
     }, [isLoggedIn])
@@ -266,7 +271,6 @@ function App() {
                         element={
                             <Messages
                                 currentUser={currentUser}
-                                setCurrentUser={setCurrentUser}
                                 conversations={conversations}
                             />
                         }

@@ -1,42 +1,76 @@
 import { expect } from 'chai'
 import request from 'supertest'
-import app, { setCurrentUser, resetPosts } from '../app.js'
+import app, { createToken } from '../app.js'
+import { connectTestDb, clearTestDb, disconnectTestDb, loginAs, logout } from './helpers.js'
+import mongoose from 'mongoose'
+import '../db.js'
 
-// a fake logged-in user with a profile
-const testUser = () => ({
-    email: 'tester@nyu.edu',
-    profile: { name: 'Tester', bio: 'Hi', picture: '/uploads/test.png' },
-})
+const users = mongoose.model('user')
+const profiles = mongoose.model('profile')
+let token
 
 describe('GET /api/profile', function () {
-    afterEach(function () {
-        return setCurrentUser(null)
-    })
+    before(connectTestDb)
+    afterEach(clearTestDb)
+    after(disconnectTestDb)
 
     it('rejects when no one is logged in', async function () {
+        await logout()
         const res = await request(app).get('/api/profile')
         expect(res.status).to.equal(401)
     })
 
     it('responds with the logged-in user profile', async function () {
-        setCurrentUser(testUser())
-        const res = await request(app).get('/api/profile')
+        const profile = await profiles.create({
+            name: 'Tester',
+            bio: 'Hi',
+            picture: '/uploads/test.png',
+            email: 'tester@nyu.edu'
+        })
+
+        const user = await users.create({
+            email: 'tester@nyu.edu',
+            profile: profile._id
+        })
+        token = await createToken(user.email)
+        await loginAs(user)
+
+        const res = await request(app)
+            .get('/api/profile')
+            .set('Cookie', `token=${token}`)
         expect(res.status).to.equal(200)
         expect(res.body).to.include.all.keys('name', 'bio', 'picture')
+        await logout()
     })
 })
 
 describe('POST /api/profile', function () {
-    beforeEach(function () {
-        return setCurrentUser(testUser())
+    before(connectTestDb)
+    beforeEach(async () => {
+        const profile = await profiles.create({
+            name: 'Tester',
+            bio: 'Hi',
+            picture: '/uploads/test.png',
+            email: 'tester@nyu.edu'
+        })
+
+        const user = await users.create({
+            email: 'tester@nyu.edu',
+            profile: profile._id
+        })
+        token = await createToken(user.email)
+        await loginAs(user)
     })
-    afterEach(function () {
-        return setCurrentUser(null)
+    afterEach(async () => {
+        await logout()
+        await clearTestDb()
     })
+    after(disconnectTestDb)
 
     it('updates and returns the profile', async function () {
         const res = await request(app)
             .post('/api/profile')
+            .set('Cookie', `token=${token}`)
             .send({ name: '  Test User  ', bio: 'Hello' })
         expect(res.status).to.equal(200)
         expect(res.body.name).to.equal('Test User')
@@ -46,6 +80,7 @@ describe('POST /api/profile', function () {
     it('keeps the old picture when no new one is uploaded', async function () {
         const res = await request(app)
             .post('/api/profile')
+            .set('Cookie', `token=${token}`)
             .send({ name: 'Test User', bio: 'Hello' })
         expect(res.body.picture).to.equal('/uploads/test.png')
     })
@@ -53,13 +88,13 @@ describe('POST /api/profile', function () {
     it('rejects an empty name', async function () {
         const res = await request(app)
             .post('/api/profile')
+            .set('Cookie', `token=${token}`)
             .send({ name: '   ' })
         expect(res.status).to.equal(400)
         expect(res.body.error).to.equal('Name is required')
     })
 
     it('rejects when no one is logged in', async function () {
-        setCurrentUser(null)
         const res = await request(app)
             .post('/api/profile')
             .send({ name: 'Test User' })
@@ -67,34 +102,115 @@ describe('POST /api/profile', function () {
     })
 
     it('updates old posts with new profile', async function () {
-        setCurrentUser({
-            fullName: 'Carol Carol',
-            email: 'test1@gmail.com',
-            password:
-                '$2b$10$ifW/INM.bIa3duYg7ULQ3ez5UfQQrfvpIyfe6yCU685Yef8L3Orlm',
-            securityQuestion: "What was your first pet's name?",
-            securityAnswer:
-                '$2b$10$V4Sa/QzG6UsCqWyZptohGOfu7GkF3fPm4NaLUxaNWSTdVVRFqC9dO',
-            profile: {
-                name: 'Carol C.',
-                bio: 'Lorem ipsum dolor sit amet',
-                picture: 'https://picsum.photos/200?random=2',
-                email: 'test1@gmail.com',
-            },
-        })
-        resetPosts()
+        let post = {
+            title: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        await request(app)
+            .post('/api/posts')
+            .send(post)
+
         const res = await request(app)
             .post('/api/profile')
-            .send({ name: 'new name', email: 'test1@gmail.com' })
+            .set('Cookie', `token=${token}`)
+            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
         expect(res.status).to.equal(200)
 
         let posts = await request(app).get('/api/posts')
-        posts = posts.body.filter((post) => post.email === 'test1@gmail.com')
+        posts = posts.body.filter((post) => post.email === 'tester@gmail.com')
         posts.forEach((post) => {
             expect(post.username).to.equal('new name')
+            expect(post.pfp).to.equal('/uploads/new.png')
         })
+    })
 
-        resetPosts()
-        setCurrentUser(null)
+    it('updates conversations with new profile', async function () {
+        // added new post bc convo takes usernames/pfps from corresponding postId
+        let post = {
+            title: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        const postRes = await request(app)
+            .post('/api/posts')
+            .set('Cookie', `token=${token}`)
+            .send(post)
+        const postId = postRes.body.id
+        
+        let convo = {
+            postId: `${postId}`, 
+            item: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        await request(app)
+            .post('/api/conversations')
+            .set('Cookie', `token=${token}`)
+            .send(convo)
+
+        const res = await request(app)
+            .post('/api/profile')
+            .set('Cookie', `token=${token}`)
+            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
+        expect(res.status).to.equal(200)
+
+        let convos = await request(app)
+            .get('/api/conversations')
+            .set('Cookie', `token=${token}`)
+        convos = convos.body.filter((convo) => convo.email === 'tester@gmail.com')
+        convos.forEach((convo) => {
+            expect(convo.username[0]).to.equal('new name')
+            expect(convo.username[0]).to.equal('/uploads/new.png')
+        })
+    })
+
+    it('updates notifications with new profile', async function () {
+        let post = {
+            title: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        const postRes = await request(app)
+            .post('/api/posts')
+            .set('Cookie', `token=${token}`)
+            .send(post)
+        const postId = postRes.body.id
+        
+        let convo = {
+            postId: `${postId}`, 
+            item: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        const convoRes = await request(app)
+            .post('/api/conversations')
+            .set('Cookie', `token=${token}`)
+            .send(convo)
+        const convoId = convoRes.body.id
+        
+        let msg = {
+            text: 'testing', 
+            sender: 'tester@nyu.edu',
+        }
+        await request(app)
+            .post(`/api/conversations/${convoId}/messages`)
+            .set('Cookie', `token=${token}`)
+            .send(msg)
+
+        const res = await request(app)
+            .post('/api/profile')
+            .set('Cookie', `token=${token}`)
+            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
+        expect(res.status).to.equal(200)
+
+        let notifs = await request(app)
+            .get('/api/notifications')
+            .set('Cookie', `token=${token}`)
+        notifs = notifs.body.filter((notif) => notif.senderEmail === 'tester@gmail.com')
+        notifs.forEach((notif) => {
+            expect(notif.title).to.equal('New message • new name')
+            expect(notif.pfp).to.equal('/uploads/new.png')
+        })
     })
 })

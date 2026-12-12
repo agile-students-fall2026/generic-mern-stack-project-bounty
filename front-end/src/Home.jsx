@@ -128,16 +128,6 @@ const Home = (props) => {
         }
     }, [])
 
-    // as soon as profile is updated, go back and update old posts
-    useEffect(() => {
-        props.postsData.forEach((post) => {
-            if (post.email === props.currentUser.email) {
-                post.username = props.currentUser.name
-                post.pfp = props.currentUser.picture
-            }
-        })
-    }, [])
-
     const openChat = (post) => {
         props
             .startConversation(post)
@@ -179,7 +169,6 @@ const Home = (props) => {
                 {props.postsData.length !== 0 &&
                     props.postsData
                         .filter((e) => {
-                            console.log(e.category)
                             if (
                                 (e.category == categoryFilter ||
                                     categoryFilter == 'all') &&
@@ -199,14 +188,14 @@ const Home = (props) => {
                                     email={element.email}
                                     username={
                                         element.email ===
-                                        props.currentUser.email
-                                            ? props.currentUser.name
+                                        props.currentUser?.email
+                                            ? props.currentUser.profile.name
                                             : element.username
                                     }
                                     pfp={
                                         element.email ===
-                                        props.currentUser.email
-                                            ? props.currentUser.picture
+                                        props.currentUser?.email
+                                            ? props.currentUser.profile.picture
                                             : element.pfp
                                     }
                                     category={element.category}

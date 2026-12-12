@@ -7,11 +7,13 @@ const Messages = ({ currentUser, conversations }) => {
 
     const filtered = conversations.filter((c) => {
         const otherIndex = c.owners[0] === currentUser.email ? 1 : 0
+        const username = c.username?.[otherIndex] ?? 'uh oh'
+        const item = c.item ?? 'no title'
         return (
-            c.username[otherIndex]
+            username
                 .toLowerCase()
                 .includes(search.toLowerCase()) ||
-            c.item.toLowerCase().includes(search.toLowerCase())
+            item.toLowerCase().includes(search.toLowerCase())
         )
     })
 

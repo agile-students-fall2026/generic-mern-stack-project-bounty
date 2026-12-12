@@ -4,13 +4,14 @@ import mongoose, { mongo } from 'mongoose'
 // tests connect to their own in-memory database instead (see test/helpers.js)
 export const connectDb = (uri = process.env.MONGODB_URI) =>
     mongoose.connect(uri)
+
 const userSchema = new mongoose.Schema({
     fullName: String,
     email: String,
     password: String,
     securityQuestion: String,
     securityAnswer: String,
-    profile: [{ type: mongoose.Schema.Types.ObjectId, ref: 'profiles' }],
+    profile: { type: mongoose.Schema.Types.ObjectId, ref: 'profile' },
 })
 
 const profileSchema = new mongoose.Schema({
@@ -62,6 +63,7 @@ const messageSchema = new mongoose.Schema({
 const notificationSchema = new mongoose.Schema({
     id: String,
     email: String,
+    senderEmail: String, 
     title: String,
     description: String,
     time: String,

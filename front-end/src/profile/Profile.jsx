@@ -41,7 +41,10 @@ function Profile({ setCurrentUser, setIsLoggedIn }) {
         setEditing(false)
         setCurrentUser((prev) => ({
             ...prev,
-            ...updated,
+            profile: {
+                ...prev.profile,
+                ...updated,
+            },
         }))
     }
 
