@@ -179,7 +179,6 @@ const Home = (props) => {
                 {props.postsData.length !== 0 &&
                     props.postsData
                         .filter((e) => {
-                            console.log(e.category)
                             if (
                                 (e.category == categoryFilter ||
                                     categoryFilter == 'all') &&

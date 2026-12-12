@@ -57,6 +57,48 @@ const upload = multer({
     },
 })
 
+// JWT login: the token is saved in an httpOnly cookie so the browser sends it on every request
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me'
+
+export const createToken = (email) =>
+    jwt.sign({ email }, JWT_SECRET, { expiresIn: '1d' })
+
+const sendToken = (res, email) => {
+    res.cookie('token', createToken(email), {
+        httpOnly: true,
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000,
+    })
+}
+
+// only lets the request through if it has a valid token
+export const requireAuth = async (req, res, next) => {
+    const token = req.cookies?.token
+    if (!token) {
+        return res.status(401).json({ error: 'You need to be logged in.' })
+    }
+    try {
+        const { email } = jwt.verify(token, JWT_SECRET)
+        const user = await users.findOne({ email: email }).populate('profile')
+        // const user = await users.findOne({ email }).populate('profile')
+        if (!user) {
+            return res.status(401).json({ error: 'You need to be logged in.' })
+        }
+        req.user = user
+        currentUser = user
+        next()
+    } catch {
+        return res
+            .status(401)
+            .json({ error: 'Your session expired, please log in again.' })
+    }
+}
+
+// lets the front-end check who is logged in
+app.get('/api/account/me', requireAuth, (req, res) => {
+    res.json({ email: req.user.email, profile: req.user.profile })
+})
+
 //const upload = multer({ storage: storage })
 
 // reset array to be used before each test to avoid post tests from affecting
@@ -113,7 +155,7 @@ app.get('/api/posts', async (req, res) => {
     res.json(await posts.find().sort({ _id: -1 }))
 })
 
-app.post('/api/posts', upload.single('image'), async (req, res) => {
+app.post('/api/posts', requireAuth, upload.single('image'), async (req, res) => {
     const {
         category,
         title,
@@ -121,7 +163,6 @@ app.post('/api/posts', upload.single('image'), async (req, res) => {
         date,
         time,
         location,
-        // includeBounty,
         bounty,
     } = req.body
     if (!title || !title.trim() || !desc || !desc.trim()) {
@@ -137,9 +178,9 @@ app.post('/api/posts', upload.single('image'), async (req, res) => {
     }
     const newPost = {
         id: crypto.randomUUID(),
-        email: currentUser.email,
-        username: profile.name,
-        pfp: profile.picture,
+        email: req.user.email,
+        username: req.user.profile.name,
+        pfp: req.user.profile.picture,
         category: category || 'lost',
         title: title.trim(),
         desc: desc.trim(),
@@ -324,14 +365,15 @@ app.get('/uploads/:id', async (req, res) => {
 let profile = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile
 
 //use as a backup
-app.get('/api/profile', async (req, res) => {
-    if (!currentUser) {
+app.get('/api/profile', requireAuth, async (req, res) => {
+    if (!req.user) {
         return res.status(401).json({ error: 'You need to be logged in.' })
     }
-    profile = await profiles.findOne({ email: currentUser.email })
+    // profile = await profiles.findOne({ email: currentUser.email })
     //profile = currentUser.profile
-    res.json(profile)
+    return res.json(req.user.profile)
 })
+
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
     currentUser = null
     profile = null
@@ -341,53 +383,12 @@ app.post('/api/profile/logout', upload.single('image'), (req, res) => {
 
 //const users = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).users
 
-// JWT login: the token is saved in an httpOnly cookie so the browser sends it on every request
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me'
-
-export const createToken = (email) =>
-    jwt.sign({ email }, JWT_SECRET, { expiresIn: '1d' })
-
-const sendToken = (res, email) => {
-    res.cookie('token', createToken(email), {
-        httpOnly: true,
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000,
-    })
-}
-
-// only lets the request through if it has a valid token
-export const requireAuth = async (req, res, next) => {
-    const token = req.cookies?.token
-    if (!token) {
-        return res.status(401).json({ error: 'You need to be logged in.' })
-    }
-    try {
-        const { email } = jwt.verify(token, JWT_SECRET)
-        const user = await users.findOne({ email: email })
-        if (!user) {
-            return res.status(401).json({ error: 'You need to be logged in.' })
-        }
-        req.user = user
-        currentUser = user
-        next()
-    } catch {
-        return res
-            .status(401)
-            .json({ error: 'Your session expired, please log in again.' })
-    }
-}
-
-// lets the front-end check who is logged in
-app.get('/api/account/me', requireAuth, (req, res) => {
-    res.json({ email: req.user.email, profile: req.user.profile })
-})
-
 app.post(
     '/api/profile',
     requireAuth,
     upload.single('image'),
     async (req, res) => {
-        if (!currentUser) {
+        if (!req.user) {
             return res.status(401).json({ error: 'You need to be logged in.' })
         }
         const { name, bio } = req.body
@@ -398,10 +399,10 @@ app.post(
         const tempProfile = {
             name: name.trim(),
             bio: (bio || '').trim(),
-            picture: req.file ? await uploadImage(req.file) : profile.picture,
+            picture: req.file ? await uploadImage(req.file) : req.user.profile.picture,
             email: temp.email,
         }
-        await profiles.replaceOne({ email: req.user.email }, tempProfile)
+        await profiles.updateOne({ email: req.user.email }, tempProfile)
         await posts.updateMany(
             { email: req.user.email },
             {
@@ -426,7 +427,7 @@ app.post(
                 )
             })
         )
-        return res.json(profile)
+        return res.json(tempProfile)
     }
 )
 
@@ -817,16 +818,16 @@ app.post('/api/account/create', async (req, res) => {
         ...defaultProfile,
         email: email,
     }
-    const tempProfile = profiles.insertOne(baseProfile)
-    const newUser = {
+    const tempProfile = await profiles.create(baseProfile)
+    const newUser = await users.create({
         fullName: fullName,
         email: email,
         password: hash,
         securityQuestion: securityQuestion,
         securityAnswer: hash2,
-        profile: tempProfile.insertedId,
-    }
-    await users.insertOne(newUser)
+        profile: tempProfile._id,
+    })
+    // await users.create(newUser)
     //users.push(newUser)
     //updateMockData('users', users)
     currentUser = newUser
@@ -845,13 +846,13 @@ app.post('/api/account/login', async (req, res) => {
             .status(400)
             .json({ error: 'Account with email address does not exist.' })
     }
-    const user = await users.findOne({ email: email })
+    const user = await users.findOne({ email: email }).populate('profile')
     const checkPass = await checkPassword(password, user.password)
     if (!checkPass) {
         return res.status(401).json({ error: 'Password is incorrect' })
     }
     currentUser = user
-    profile = await profiles.findOne({ email: email })
+    profile = user.profile //await profiles.findOne({ email: email })
     // updateMockData('profile', profile)
     sendToken(res, email)
     res.json({ message: 'Logged in' })

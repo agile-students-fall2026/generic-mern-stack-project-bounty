@@ -11,7 +11,7 @@ const userSchema = new mongoose.Schema({
     password: String,
     securityQuestion: String,
     securityAnswer: String,
-    profile: [{ type: mongoose.Schema.Types.ObjectId, ref: 'profiles' }],
+    profile: { type: mongoose.Schema.Types.ObjectId, ref: 'profile' },
 })
 
 const profileSchema = new mongoose.Schema({

@@ -40,7 +40,7 @@ function App() {
             .then((res) => res.json())
             .then((user) => {
                 setCurrentUser(user)
-                console.log(user)
+                // console.log(user)
             })
             .catch((err) => console.error(err))
     }, [isLoggedIn])
