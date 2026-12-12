@@ -36,6 +36,11 @@ function App() {
     }, [isLoggedIn])
 
     useEffect(() => {
+        if (!isLoggedIn) {
+            setCurrentUser(null)
+            return
+        }
+
         fetch('/api/user')
             .then((res) => res.json())
             .then((user) => {

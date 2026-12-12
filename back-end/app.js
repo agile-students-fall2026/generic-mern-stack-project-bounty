@@ -146,9 +146,8 @@ export const setCurrentUser = (user) => {
     currentUser = user
 }
 
-//THIS NEEDS TO BE FIXED
-app.get('/api/user', (req, res) => {
-    res.json(JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile)
+app.get('/api/user', requireAuth, async (req, res) => {
+    res.json(req.user)
 })
 
 app.get('/api/posts', async (req, res) => {
@@ -427,6 +426,15 @@ app.post(
                 )
             })
         )
+        await notifications.updateMany(
+            { senderEmail: req.user.email },
+            {
+                $set: {
+                    title: `New message • ${tempProfile.name ?? ''}`,
+                    pfp: tempProfile.picture,
+                },
+            }
+        )
         return res.json(tempProfile)
     }
 )
@@ -612,10 +620,10 @@ app.post('/api/conversations', async (req, res) => {
     const convo = {
         id: crypto.randomUUID(),
         postId,
-        email: email ?? '',
+        email: post.email ?? '',
         owners: [post.email, currentUser?.email],
-        username: username ?? 'Unknown',
-        pfp: pfp ?? '',
+        username: [post.username, currentUser?.profile.name],
+        pfp: [post.pfp, currentUser?.profile.picture],
         item: item ?? '',
         location: location ?? '',
         includeBounty: includeBounty ?? false,
@@ -708,6 +716,7 @@ app.post(
             await notifications.create({
                 id: crypto.randomUUID(),
                 email: recipientEmail,
+                senderEmail: `${convo.owners[senderIndex]}`,
                 title: `New message • ${convo.username[senderIndex] ?? ''}`,
                 description: `About ${convo.item}: ${message.text}`,
                 time: new Date().toLocaleString('en-US', {

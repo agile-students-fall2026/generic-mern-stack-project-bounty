@@ -1,11 +1,10 @@
 import { expect } from 'chai'
 import request from 'supertest'
-import app, { setCurrentUser, resetPosts, createToken } from '../app.js'
+import app, { createToken } from '../app.js'
 import { connectTestDb, clearTestDb, disconnectTestDb, loginAs, logout } from './helpers.js'
 import mongoose from 'mongoose'
 import '../db.js'
 
-// a fake logged-in user with a profile
 const users = mongoose.model('user')
 const profiles = mongoose.model('profile')
 let token
@@ -127,6 +126,7 @@ describe('POST /api/profile', function () {
     })
 
     it('updates conversations with new profile', async function () {
+        // added new post bc convo takes usernames/pfps from corresponding postId
         let post = {
             title: 'Lost Keys',
             desc: 'Please help, I lost my keys!',
@@ -162,6 +162,55 @@ describe('POST /api/profile', function () {
         convos.forEach((convo) => {
             expect(convo.username[0]).to.equal('new name')
             expect(convo.username[0]).to.equal('/uploads/new.png')
+        })
+    })
+
+    it('updates notifications with new profile', async function () {
+        let post = {
+            title: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        const postRes = await request(app)
+            .post('/api/posts')
+            .set('Cookie', `token=${token}`)
+            .send(post)
+        const postId = postRes.body.id
+        
+        let convo = {
+            postId: `${postId}`, 
+            item: 'Lost Keys',
+            desc: 'Please help, I lost my keys!',
+            category: 'lost',
+        }
+        const convoRes = await request(app)
+            .post('/api/conversations')
+            .set('Cookie', `token=${token}`)
+            .send(convo)
+        const convoId = convoRes.body.id
+        
+        let msg = {
+            text: 'testing', 
+            sender: 'tester@nyu.edu',
+        }
+        await request(app)
+            .post(`/api/conversations/${convoId}/messages`)
+            .set('Cookie', `token=${token}`)
+            .send(msg)
+
+        const res = await request(app)
+            .post('/api/profile')
+            .set('Cookie', `token=${token}`)
+            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
+        expect(res.status).to.equal(200)
+
+        let notifs = await request(app)
+            .get('/api/notifications')
+            .set('Cookie', `token=${token}`)
+        notifs = notifs.body.filter((notif) => notif.senderEmail === 'tester@gmail.com')
+        notifs.forEach((notif) => {
+            expect(notif.title).to.equal('New message • new name')
+            expect(notif.pfp).to.equal('/uploads/new.png')
         })
     })
 })

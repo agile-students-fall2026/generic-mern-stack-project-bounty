@@ -6,10 +6,10 @@ const Login = (props) => {
     const navigate = useNavigate()
     const [errorText, setErrorText] = useState('')
 
-    const login = (e) => {
+    const login = async (e) => {
         e.preventDefault()
 
-        fetch('/api/account/login', {
+        await fetch('/api/account/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -19,8 +19,8 @@ const Login = (props) => {
         })
             .then((response) => {
                 if (response.ok) {
-                    navigate('/')
                     props.setIsLoggedIn(true)
+                    navigate('/')
                 } else {
                     if (response.status === 400) {
                         throw new Error(
