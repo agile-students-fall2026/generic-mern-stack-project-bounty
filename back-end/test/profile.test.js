@@ -1,7 +1,7 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import app, { createToken } from '../app.js'
-import { connectTestDb, clearTestDb, disconnectTestDb, loginAs, logout } from './helpers.js'
+import { connectTestDb, clearTestDb, disconnectTestDb } from './helpers.js'
 import mongoose from 'mongoose'
 import '../db.js'
 
@@ -16,7 +16,6 @@ describe('GET /api/profile', function () {
     after(disconnectTestDb)
 
     it('rejects when no one is logged in', async function () {
-        await logout()
         const res = await request(app).get('/api/profile')
         expect(res.status).to.equal(401)
     })
@@ -34,14 +33,12 @@ describe('GET /api/profile', function () {
             profile: profile._id
         })
         token = await createToken(user.email)
-        await loginAs(user)
 
         const res = await request(app)
             .get('/api/profile')
             .set('Cookie', `token=${token}`)
         expect(res.status).to.equal(200)
         expect(res.body).to.include.all.keys('name', 'bio', 'picture')
-        await logout()
     })
 })
 
@@ -61,10 +58,8 @@ describe('POST /api/profile', function () {
             profile: profile._id
         })
         token = await createToken(user.email)
-        await loginAs(user)
     })
     afterEach(async () => {
-        await logout()
         await clearTestDb()
     })
     after(disconnectTestDb)
@@ -109,11 +104,13 @@ describe('POST /api/profile', function () {
             desc: 'Please help, I lost my keys!',
             category: 'lost',
         }
-        await request(app)
+        let res = await request(app)
             .post('/api/posts')
+            .set('Cookie', `token=${token}`)
             .send(post)
+        expect(res.status).to.equal(201)
 
-        const res = await request(app)
+        res = await request(app)
             .post('/api/profile')
             .set('Cookie', `token=${token}`)
             .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
@@ -139,6 +136,7 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${token}`)
             .send(post)
         const postId = postRes.body.id
+        expect(postRes.status).to.equal(201)
         
         let convo = {
             postId: `${postId}`, 
@@ -146,10 +144,11 @@ describe('POST /api/profile', function () {
             desc: 'Please help, I lost my keys!',
             category: 'lost',
         }
-        await request(app)
+        const convoRes = await request(app)
             .post('/api/conversations')
             .set('Cookie', `token=${token}`)
             .send(convo)
+        expect(convoRes.status).to.equal(201)
 
         const res = await request(app)
             .post('/api/profile')
@@ -178,6 +177,7 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${token}`)
             .send(post)
         const postId = postRes.body.id
+        expect(postRes.status).to.equal(201)
         
         let convo = {
             postId: `${postId}`, 
@@ -190,15 +190,17 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${token}`)
             .send(convo)
         const convoId = convoRes.body.id
+        expect(convoRes.status).to.equal(201)
         
         let msg = {
             text: 'testing', 
             sender: 'tester@nyu.edu',
         }
-        await request(app)
+        const msgRes = await request(app)
             .post(`/api/conversations/${convoId}/messages`)
             .set('Cookie', `token=${token}`)
             .send(msg)
+        expect(msgRes.status).to.equal(201)
 
         const res = await request(app)
             .post('/api/profile')

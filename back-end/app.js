@@ -188,7 +188,7 @@ app.post('/api/posts', requireAuth, upload.single('image'), async (req, res) => 
         location,
         image: req.file ? await uploadImage(req.file) : null,
         includeBounty,
-        bounty: includeBounty ? bounty.trim() : '',
+        bounty: includeBounty ? bounty.trim() : null,
     }
     // posts.insertOne(newPost)
     await posts.create(newPost)

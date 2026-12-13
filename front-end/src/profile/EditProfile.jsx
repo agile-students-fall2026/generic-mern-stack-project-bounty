@@ -23,8 +23,8 @@ function EditProfile({ profile, onSave, onCancel, callProfile, switchMode }) {
         })
             .then(async (res) => {
                 const data = await res.json()
-                console.log(data)
-                await callProfile()
+                // console.log(data)
+                // await callProfile()
                 onSave(data)
             })
             .catch((err) => console.error(err))
