@@ -15,6 +15,7 @@ function Profile({ setCurrentUser, setIsLoggedIn }) {
             .then((res) => {
                 if (!res.ok) throw new Error('Failed to logout')
                 setIsLoggedIn(false)
+                setCurrentUser(null)
                 navigate('/login')
             })
             .catch((err) => console.error(err))

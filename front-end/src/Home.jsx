@@ -123,10 +123,14 @@ const Home = (props) => {
     const [showAllOptions, setShowAllOptions] = useState(false)
 
     useEffect(() => {
-        if (!props.isLoggedIn) {
-            navigate('/login')
+        if (props.authLoading) {
+            return
         }
-    }, [])
+
+        if (!props.isLoggedIn) {
+            navigate('/login', { replace: true })
+        }
+    }, [props.authLoading, props.isLoggedIn])
 
     const openChat = (post) => {
         props
