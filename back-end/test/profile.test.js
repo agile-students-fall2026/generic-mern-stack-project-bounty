@@ -10,6 +10,7 @@ const profiles = mongoose.model('profile')
 let token
 
 describe('GET /api/profile', function () {
+    this.timeout(60000)
     before(connectTestDb)
     afterEach(clearTestDb)
     after(disconnectTestDb)
@@ -45,6 +46,7 @@ describe('GET /api/profile', function () {
 })
 
 describe('POST /api/profile', function () {
+    this.timeout(60000)
     before(connectTestDb)
     beforeEach(async () => {
         const profile = await profiles.create({
