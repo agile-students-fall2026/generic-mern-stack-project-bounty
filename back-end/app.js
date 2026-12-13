@@ -254,16 +254,17 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
 
 // used to resolve posts, i.e. delete from back-end... should also be used in the
 // delete for edit posts
-app.delete('/api/posts/:id', async (req, res) => {
+app.delete('/api/posts/:id', requireAuth, async (req, res) => {
     const id = req.params.id
-    const existing = await posts.find({ id: id })
-    //const index = posts.findIndex((post) => post.id === id)
+    const existing = await posts.findOne({ id: id })
 
-    if (existing.length == 0) {
+    if (!existing) {
         return res.status(404).json({ error: 'Post id not found' })
     }
+    if (existing.email !== req.user.email) {
+        return res.status(403).json({ error: 'Users can only delete posts that belong to them' })
+    }
     await posts.deleteOne({ id: id })
-    //updateMockData('posts', posts)
     res.status(200).json({ message: 'success delete' })
 })
 
