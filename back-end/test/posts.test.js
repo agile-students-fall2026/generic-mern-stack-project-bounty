@@ -168,14 +168,16 @@ describe('POST /api/posts', function () {
             desc: 'Please help, I lost my keys!',
             category: 'lost',
             location: 'Bobst Library',
-            date: '2026-11-02',
+            date: '2026-11-02', 
+            includeBounty: 'true', 
+            bounty: '4'
         }
         res = await request(app)
             .post('/api/posts')
             .set('Cookie', `token=${token}`)
             .send(post)
         expect(res.status).to.equal(201)
-        expect(res.body).to.include(post)
+        expect(res.body).to.include({ ...post, includeBounty: true, bounty: 4 })
 
         post = res.body
         res = await request(app).get('/api/posts')

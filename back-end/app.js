@@ -101,43 +101,6 @@ app.get('/api/account/me', requireAuth, (req, res) => {
 
 //const upload = multer({ storage: storage })
 
-// reset array to be used before each test to avoid post tests from affecting
-// later tests in checking length of array
-export const resetPosts = () => {
-    posts = [
-        {
-            id: 'test1',
-            email: 'test1@gmail.com',
-            username: 'Carol C.',
-            pfp: 'https://picsum.photos/200?random=2',
-            category: 'lost',
-            title: 'Lost Book',
-            desc: 'Please help!',
-            date: '2026-11-02',
-            time: '',
-            location: 'Bobst Library',
-            includeBounty: false,
-            bounty: '',
-        },
-        {
-            id: '0',
-            email: 'test0@gmail.com',
-            username: 'Alice A.',
-            pfp: 'https://picsum.photos/200?random=1',
-            category: 'lost',
-            title: 'Lost Wallet',
-            desc: 'Has anyone seen my wallet?',
-            date: '',
-            time: '',
-            location: 'Warren Weaver Hall, Rm. 109',
-            image: '',
-            includeBounty: false,
-            bounty: '',
-        },
-    ]
-    updateMockData('posts', posts)
-}
-
 //Current session user
 let currentUser = null
 
@@ -186,9 +149,9 @@ app.post('/api/posts', requireAuth, upload.single('image'), async (req, res) => 
         date,
         time,
         location,
-        image: req.file ? await uploadImage(req.file) : null,
+        image: req.file ? await uploadImage(req.file) : req.body.image || null,
         includeBounty,
-        bounty: includeBounty ? bounty.trim() : null,
+        bounty: includeBounty ? Number(bounty.trim()) : null,
     }
     // posts.insertOne(newPost)
     await posts.create(newPost)
@@ -209,7 +172,6 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         time,
         location,
         image,
-        // includeBounty,
         bounty,
     } = req.body
     if (!title || !title.trim() || !desc || !desc.trim()) {
@@ -248,7 +210,6 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
     await posts.findOneAndReplace({ id: id }, editedPost)
     //posts[posts.indexOf(targetPost)] = editedPost
     // console.log(posts)
-    //updateMockData('posts', posts)
     res.status(201).json(editedPost)
 })
 
@@ -366,11 +327,6 @@ let profile = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile
 
 //use as a backup
 app.get('/api/profile', requireAuth, async (req, res) => {
-    if (!req.user) {
-        return res.status(401).json({ error: 'You need to be logged in.' })
-    }
-    // profile = await profiles.findOne({ email: currentUser.email })
-    //profile = currentUser.profile
     return res.json(req.user.profile)
 })
 
@@ -388,9 +344,6 @@ app.post(
     requireAuth,
     upload.single('image'),
     async (req, res) => {
-        if (!req.user) {
-            return res.status(401).json({ error: 'You need to be logged in.' })
-        }
         const { name, bio } = req.body
         if (!name || !name.trim()) {
             return res.status(400).json({ error: 'Name is required' })
@@ -439,32 +392,6 @@ app.post(
         return res.json(tempProfile)
     }
 )
-
-// export const resetNotifications = () => {
-//     notifications = [
-//         {
-//             id: '0',
-//             title: 'New message • Alice A.',
-//             description: 'Hey, did you find my wallet?',
-//             time: 'Today · 2:04 PM',
-//             read: false,
-//             link: 'Open Conversation',
-//             path: '/messages/0',
-//             pfp: 'https://picsum.photos/200?random=1',
-//         },
-//         {
-//             id: '2',
-//             title: 'New message • Bob B.',
-//             description: 'I think I found your keys!',
-//             time: 'Today · 1:35 PM',
-//             read: false,
-//             link: 'Open Conversation',
-//             path: '/messages/2',
-//             pfp: 'https://picsum.photos/200?random=3',
-//         },
-//     ]
-//     updateMockData('notifications', notifications)
-// }
 
 app.get('/api/notifications', requireAuth, async (req, res) => {
     res.json(
@@ -634,7 +561,6 @@ app.post('/api/conversations', async (req, res) => {
     }
     conversations.insertOne(convo)
     //conversations.unshift(convo)
-    //updateMockData('conversations', conversations)
     res.status(201).json(convo)
 })
 
@@ -734,7 +660,6 @@ app.post(
         }
         //conversations.replaceOne({id: req.params.id}, convo)
         //conversations[index] = convo
-        //updateMockData('conversations', conversations)
         res.status(201).json(message)
     }
 )
@@ -788,7 +713,6 @@ app.post('/api/account/password', async (req, res) => {
     )
     currentUser = await users.findOne({ email: currentUser.email })
     //users.updateOne()
-    //updateMockData('users', users)
     res.json({ message: 'Password updated' })
 })
 
@@ -839,10 +763,8 @@ app.post('/api/account/create', async (req, res) => {
     })
     // await users.create(newUser)
     //users.push(newUser)
-    //updateMockData('users', users)
     currentUser = newUser
     profile = baseProfile
-    //updateMockData('profile', newUser.profile)
     sendToken(res, email)
     res.json({ message: 'Account created' })
 })
@@ -863,7 +785,6 @@ app.post('/api/account/login', async (req, res) => {
     }
     currentUser = user
     profile = user.profile //await profiles.findOne({ email: email })
-    // updateMockData('profile', profile)
     sendToken(res, email)
     res.json({ message: 'Logged in' })
 })
@@ -887,7 +808,6 @@ app.post('/api/account/recovery', async (req, res) => {
     modification['password'] = hash
     await users.updateOne({ email: email }, { $set: { password: hash } })
     //users[user] = modification
-    //updateMockData('users', users)
     res.json({ message: 'Logged in' })
 })
 
