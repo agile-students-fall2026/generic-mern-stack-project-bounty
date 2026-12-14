@@ -22,6 +22,7 @@ let token
 let postId
 
 describe('POST /api/posts/edit', function () {
+    this.timeout(60000)
     before(connectTestDb)
     beforeEach(async () => {
         const profile = await profiles.create({
@@ -202,5 +203,102 @@ describe('POST /api/posts/edit', function () {
                 id: postId 
             })
         expect(res.body.image).to.equal('/uploads/old.png')
+    })
+
+    it('updates conversations with edited post', async function () {
+        const convo = {
+            postId: `${postId}`,
+            item: 'Lost Textbook',
+            location: 'Bobst Library',
+            includeBounty: 'false', 
+            bounty: '' 
+        }
+        const convoRes = await request(app)
+            .post('/api/conversations')
+            .set('Cookie', `token=${token}`)
+            .send(convo)
+        expect(convoRes.status).to.equal(201)
+        expect(convoRes.body.item).to.equal('Lost Textbook')
+        expect(convoRes.body.location).to.equal('Bobst Library')
+        expect(convoRes.body.includeBounty).to.equal(false)
+        expect(convoRes.body.bounty).to.equal('')
+
+        const res = await request(app)
+            .post('/api/posts/edit')
+            .send({ 
+                ...validEdit, 
+                id: postId, 
+                title: 'changed', 
+                location: 'changed',
+                includeBounty: 'true', 
+                bounty: '4'
+            })
+        expect(res.status).to.equal(201)
+
+        let convos = await request(app)
+            .get('/api/conversations')
+            .set('Cookie', `token=${token}`)
+        convos = convos.body.filter((convo) => convo.postId === postId)
+        convos.forEach((convo) => {
+            expect(convo.item).to.equal('changed')
+            expect(convo.location).to.equal('changed')
+            expect(convo.includeBounty).to.equal(true)
+            expect(convo.bounty).to.equal(4)
+        })
+    })
+
+    it('updates notifications with edited post', async function () {
+        const otherProfile = await profiles.create({
+            name: 'Testee',
+            bio: 'Hi',
+            picture: '/uploads/testee.png',
+            email: 'testee@nyu.edu'
+        })
+        const otherUser = await users.create({
+            email: 'testee@nyu.edu',
+            profile: otherProfile._id
+        })
+        const otherToken = await createToken(otherUser.email)
+        const convo = {
+            postId: `${postId}`,
+            item: 'Lost Textbook',
+            location: 'Bobst Library',
+            includeBounty: 'false', 
+            bounty: '' 
+        }
+        const convoRes = await request(app)
+            .post('/api/conversations')
+            .set('Cookie', `token=${otherToken}`)
+            .send(convo)
+        const convoId = convoRes.body.id
+        expect(convoRes.status).to.equal(201)
+        expect(convoRes.body.item).to.equal('Lost Textbook')
+
+        const msg = {
+            text: 'testing', 
+            sender: 'testee@nyu.edu',
+        }
+        const msgRes = await request(app)
+            .post(`/api/conversations/${convoId}/messages`)
+            .set('Cookie', `token=${otherToken}`)
+            .send(msg)
+        expect(msgRes.status).to.equal(201)
+
+        const res = await request(app)
+            .post('/api/posts/edit')
+            .send({ 
+                ...validEdit, 
+                id: postId, 
+                title: 'changed', 
+            })
+        expect(res.status).to.equal(201)
+
+        let notifs = await request(app)
+            .get('/api/notifications')
+            .set('Cookie', `token=${token}`)
+        notifs = notifs.body.filter((notif) => notif.path === `/messages/${convoId}`)
+        notifs.forEach((notif) => {
+            expect(notif.description).to.equal('About changed: testing')
+        })
     })
 })

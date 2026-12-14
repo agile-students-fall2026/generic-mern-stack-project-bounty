@@ -171,7 +171,6 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         date,
         time,
         location,
-        image,
         bounty,
     } = req.body
     if (!title || !title.trim() || !desc || !desc.trim()) {
@@ -205,11 +204,44 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         location,
         image: req.file ? await uploadImage(req.file) : targetPost.image,
         includeBounty,
-        bounty,
+        bounty: includeBounty ? Number(req.body.bounty) : bounty,
     }
     await posts.findOneAndReplace({ id: id }, editedPost)
-    //posts[posts.indexOf(targetPost)] = editedPost
-    // console.log(posts)
+    await conversations.updateMany( 
+        { postId: editedPost.id }, 
+        {
+            $set: {
+                item: editedPost.title, 
+                location: editedPost.location, 
+                includeBounty: editedPost.includeBounty, 
+                bounty: editedPost.bounty
+            }
+        }
+    )
+    const convos = await conversations.find({ postId: editedPost.id })
+    await Promise.all(
+        convos.map(async c => {
+            const convoId = c.id
+            const notifs = await notifications.find({ path: `/messages/${convoId}` })
+
+            await Promise.all(
+                notifs.map(async n => {
+                    const text = n.description.slice(
+                        n.description.indexOf(':') + 1
+                    ).trim()
+                    await notifications.updateOne(
+                        { _id: n._id }, 
+                        {
+                            $set: {
+                                description: `About ${editedPost.title}: ` + text,
+                            }
+                        }
+                    )
+                })
+            )
+        })
+    )
+    
     res.status(201).json(editedPost)
 })
 
@@ -348,11 +380,14 @@ app.post(
         if (!name || !name.trim()) {
             return res.status(400).json({ error: 'Name is required' })
         }
+        const existingProfile = await profiles.findOne({ email: req.user.email })
         const temp = req.user
         const tempProfile = {
             name: name.trim(),
             bio: (bio || '').trim(),
-            picture: req.file ? await uploadImage(req.file) : req.user.profile.picture,
+            picture: req.file 
+                ? await uploadImage(req.file) 
+                : req.body.picture || existingProfile.picture,
             email: temp.email,
         }
         await profiles.updateOne({ email: req.user.email }, tempProfile)
@@ -517,7 +552,7 @@ app.get('/api/conversations/:id', async (req, res) => {
 })
 
 // starts a chat about a post or returns the chat that already exists for that post
-app.post('/api/conversations', async (req, res) => {
+app.post('/api/conversations', requireAuth, async (req, res) => {
     const {
         postId,
         email,
@@ -525,14 +560,13 @@ app.post('/api/conversations', async (req, res) => {
         pfp,
         item,
         location,
-        includeBounty,
         bounty,
     } = req.body
     if (postId === undefined || postId === null || postId === '') {
         return res.status(400).json({ error: 'Post id is required' })
     }
     const existing = await conversations.findOne({
-        id: postId,
+        postId,
         owners: { $in: [currentUser.email] },
     })
     //temp fix
@@ -545,13 +579,14 @@ app.post('/api/conversations', async (req, res) => {
     if (existing) {
         return res.json(existing)
     }
+    const includeBounty = req.body.includeBounty === 'true'
     const convo = {
         id: crypto.randomUUID(),
         postId,
         email: post.email ?? '',
-        owners: [post.email, currentUser?.email],
-        username: [post.username, currentUser?.profile.name],
-        pfp: [post.pfp, currentUser?.profile.picture],
+        owners: [post.email, req.user.email],
+        username: [post.username, req.user.profile.name],
+        pfp: [post.pfp, req.user.profile.picture],
         item: item ?? '',
         location: location ?? '',
         includeBounty: includeBounty ?? false,

@@ -99,7 +99,7 @@ describe('POST /api/profile', function () {
     })
 
     it('updates old posts with new profile', async function () {
-        let post = {
+        const post = {
             title: 'Lost Keys',
             desc: 'Please help, I lost my keys!',
             category: 'lost',
@@ -113,11 +113,12 @@ describe('POST /api/profile', function () {
         res = await request(app)
             .post('/api/profile')
             .set('Cookie', `token=${token}`)
-            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
+            .send({ name: 'new name', email: 'tester@nyu.edu', picture: '/uploads/new.png' })
         expect(res.status).to.equal(200)
 
         let posts = await request(app).get('/api/posts')
-        posts = posts.body.filter((post) => post.email === 'tester@gmail.com')
+        posts = posts.body.filter((post) => post.email === 'tester@nyu.edu')
+        console.log('Posts:', posts)
         posts.forEach((post) => {
             expect(post.username).to.equal('new name')
             expect(post.pfp).to.equal('/uploads/new.png')
@@ -153,20 +154,32 @@ describe('POST /api/profile', function () {
         const res = await request(app)
             .post('/api/profile')
             .set('Cookie', `token=${token}`)
-            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
+            .send({ name: 'new name', email: 'tester@nyu.edu', picture: '/uploads/new.png' })
         expect(res.status).to.equal(200)
 
         let convos = await request(app)
             .get('/api/conversations')
             .set('Cookie', `token=${token}`)
-        convos = convos.body.filter((convo) => convo.email === 'tester@gmail.com')
+        convos = convos.body.filter((convo) => convo.email === 'tester@nyu.edu')
         convos.forEach((convo) => {
-            expect(convo.username[0]).to.equal('new name')
-            expect(convo.username[0]).to.equal('/uploads/new.png')
+            const index = convo.owners.indexOf('tester@nyu.edu')
+            expect(convo.username[index]).to.equal('new name')
+            expect(convo.pfp[index]).to.equal('/uploads/new.png')
         })
     })
 
     it('updates notifications with new profile', async function () {
+        const otherProfile = await profiles.create({
+            name: 'Testee',
+            bio: 'Hi',
+            picture: '/uploads/testee.png',
+            email: 'testee@nyu.edu'
+        })
+        const otherUser = await users.create({
+            email: 'testee@nyu.edu',
+            profile: otherProfile._id
+        })
+        const otherToken = await createToken(otherUser.email)
         let post = {
             title: 'Lost Keys',
             desc: 'Please help, I lost my keys!',
@@ -174,7 +187,7 @@ describe('POST /api/profile', function () {
         }
         const postRes = await request(app)
             .post('/api/posts')
-            .set('Cookie', `token=${token}`)
+            .set('Cookie', `token=${otherToken}`)
             .send(post)
         const postId = postRes.body.id
         expect(postRes.status).to.equal(201)
@@ -205,13 +218,13 @@ describe('POST /api/profile', function () {
         const res = await request(app)
             .post('/api/profile')
             .set('Cookie', `token=${token}`)
-            .send({ name: 'new name', email: 'tester@gmail.com', picture: '/uploads/new.png' })
+            .send({ name: 'new name', email: 'tester@nyu.edu', picture: '/uploads/new.png' })
         expect(res.status).to.equal(200)
 
         let notifs = await request(app)
             .get('/api/notifications')
             .set('Cookie', `token=${token}`)
-        notifs = notifs.body.filter((notif) => notif.senderEmail === 'tester@gmail.com')
+        notifs = notifs.body.filter((notif) => notif.senderEmail === 'tester@nyu.edu')
         notifs.forEach((notif) => {
             expect(notif.title).to.equal('New message • new name')
             expect(notif.pfp).to.equal('/uploads/new.png')

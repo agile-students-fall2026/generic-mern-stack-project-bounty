@@ -110,7 +110,7 @@ const PostElement = (props) => {
                         <h2>{props.includeBounty ? 'BOUNTY' : 'NO BOUNTY'}</h2>
                     )}
                     {props.category !== 'found' && props.includeBounty && (
-                        <h3>${props.bounty}</h3>
+                        <h3>${props.bounty.toFixed(2)}</h3>
                     )}
                 </div>
             </div>

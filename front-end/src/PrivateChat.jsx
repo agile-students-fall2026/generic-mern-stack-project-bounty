@@ -28,6 +28,14 @@ const PrivateChat = ({
     }, [conversations])
 
     useEffect(() => {
+        fetch('/api/conversations')
+            .then((res) => {
+                if (!res.ok) throw new Error('Failed to fetch conversations')
+                return res.json()
+            })
+            .then((data) => setConversations(data))
+            .catch(() => setError('Could not load conversations. Try again.'))
+
         if (!convo || convo.read) return
         fetch('/api/user')
             .then((res) => {
@@ -123,8 +131,9 @@ const PrivateChat = ({
             <div className="chatItem">
                 <h3>{convo.item}</h3>
                 <p>
-                    {convo.location ?? 'Location not provided'}
-                    {convo.includeBounty && ` · Bounty: $${convo.bounty}`}
+                    {convo.location ? convo.location : 'Location not provided'}
+                    {' · '}
+                    {convo.includeBounty ? `Bounty: $${convo.bounty.toFixed(2)}` : 'No Bounty'}
                 </p>
             </div>
 

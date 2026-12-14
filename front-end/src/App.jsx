@@ -285,6 +285,7 @@ function App() {
                             <Messages
                                 currentUser={currentUser}
                                 conversations={conversations}
+                                setConversations={setConversations}
                             />
                         }
                     />
