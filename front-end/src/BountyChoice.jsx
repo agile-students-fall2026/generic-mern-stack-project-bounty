@@ -1,5 +1,5 @@
 import './BountyChoice.css'
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Confirmation from './Confirmation'
 import Camera from './Camera'
@@ -12,23 +12,22 @@ const BountyChoice = (props) => {
     const [isSubmitted, setIsSubmitted] = useState(false)
     const [hasBounty, setHasBounty] = useState(false)
     const [showCamera, setShowCamera] = useState(false)
+    const { id } = useParams()
 
     // the bounty amount is taken from data of the post the user came from
     // where they clicked resolve
     useEffect(() => {
-        const index = props.postsData.findIndex(
-            (post) => post.id === props.curr
-        )
-        const post = props.postsData[index]
+        const post = props.postsData.find((post) => post.id === id)
         if (!post) return
 
         setBounty(post.bounty)
         setHasBounty(post.includeBounty)
         // update conversations
         props.fetchConversations()
-    }, [])
+    }, [id, props.postsData])
 
     useEffect(() => {
+        if (!props.currentUser) return
         // take list of bounty choices based on conversations
         const myConvos = props.conversations.filter((convo) =>
             convo.owners.includes(props.currentUser.email)
@@ -45,7 +44,7 @@ const BountyChoice = (props) => {
                 )
         )
         setChoices(convos)
-    }, [props.conversations])
+    }, [props.conversations, props.currentUser])
 
     const chose = (name) => {
         if (name === personChosen) {
@@ -60,10 +59,7 @@ const BountyChoice = (props) => {
         e?.preventDefault()
 
         // keep the post in the user's history before removing it from the feed
-        const index = props.postsData.findIndex(
-            (post) => post.id === props.curr
-        )
-        const post = props.postsData[index]
+        const post = props.postsData.find((post) => post.id === id)
         await fetch('/api/posts/resolved', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -99,6 +95,9 @@ const BountyChoice = (props) => {
         }
     }
 
+    if (!props.currentUser) {
+        return <p>Loading...</p>
+    }
     const filtered = choices.filter((c) => {
         const otherIndex = c.owners[0] === props.currentUser.email ? 1 : 0
         return c.username[otherIndex]

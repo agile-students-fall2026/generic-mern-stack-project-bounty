@@ -1,5 +1,5 @@
 import './EditPost.css'
-import { Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import PostForm from './PostForm'
 import Confirmation from './Confirmation'
@@ -19,21 +19,18 @@ const EditPost = (props) => {
     })
     const [isSubmitted, setIsSubmitted] = useState(false)
     const [isDeleted, setIsDeleted] = useState(false)
+    const { id } = useParams()
 
+    // fill the form once the post has loaded (the post id comes from the url)
     useEffect(() => {
-        const index = props.postsData.findIndex(
-            (post) => post.id === props.curr
-        )
-        setFormData(props.postsData[index])
-    }, [props.curr])
+        const post = props.postsData.find((post) => post.id === id)
+        if (post) setFormData(post)
+    }, [id, props.postsData])
 
     // remove post data; later shows confirmation screen
     const deletePost = async () => {
         // delete specific post
-        const index = props.postsData.findIndex(
-            (post) => post.id === props.curr
-        )
-        const post = props.postsData[index]
+        const post = props.postsData.find((post) => post.id === id)
         const res = await fetch(`/api/posts/${post.id}`, {
             method: 'DELETE',
         })
@@ -56,7 +53,7 @@ const EditPost = (props) => {
                     submitLabel="Save Changes"
                     isSubmitted={isSubmitted}
                     setIsSubmitted={setIsSubmitted}
-                    curr={props.curr}
+                    curr={id}
                     fetchPosts={props.fetchPosts}
                 />
             )}
