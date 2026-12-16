@@ -70,3 +70,8 @@ From the back-end directory:
 1. Navigate to root directory
 2. Run "docker compose up"
 3. Navigate to localhost build on port 5173
+
+### Digital Ocean URL
+
+Public build hosted on Digital Ocean Droplet:
+[Bounty](http://162.243.222.164/)
