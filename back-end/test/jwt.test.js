@@ -1,10 +1,31 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import jwt from 'jsonwebtoken'
+import bcrypt from 'bcrypt'
+import mongoose from 'mongoose'
 import app, { setCurrentUser, createToken } from '../app.js'
+import { connectTestDb, clearTestDb, disconnectTestDb } from './helpers.js'
 
-describe('JWT login and requireAuth', () => {
-    afterEach(() => setCurrentUser(null))
+describe('JWT login and requireAuth', function () {
+    this.timeout(60000)
+    before(connectTestDb)
+    beforeEach(async () => {
+        const profile = await mongoose.model('profile').create({
+            name: 'Test User',
+            email: 'tt@gmail.com',
+        })
+        await mongoose.model('user').create({
+            fullName: 'Test User',
+            email: 'tt@gmail.com',
+            password: await bcrypt.hash('rightpassword', 10),
+            profile: profile._id,
+        })
+    })
+    afterEach(async () => {
+        setCurrentUser(null)
+        await clearTestDb()
+    })
+    after(disconnectTestDb)
 
     it('rejects /api/account/me with no token', async () => {
         const res = await request(app).get('/api/account/me')

@@ -275,20 +275,31 @@ app.delete('/api/posts/:id', requireAuth, async (req, res) => {
 //    fs.readFileSync(mockDataPath, 'utf8')
 //).resolvedPosts
 
-app.get('/api/posts/resolved', async (req, res) => {
-    res.json(await resolvedPosts.find())
+app.get('/api/posts/resolved', requireAuth, async (req, res) => {
+    // only your own resolved posts, newest first
+    const history = await resolvedPosts
+        .find({ email: req.user.email })
+        .sort({ _id: -1 })
+        .select('-_id -__v')
+        .lean()
+    res.json(history)
 })
 
-app.post('/api/posts/resolved', (req, res) => {
-    const { email, title, category, location, date } = req.body
+app.post('/api/posts/resolved', requireAuth, async (req, res) => {
+    const { title, category, location, date } = req.body
     if (!title || !category) {
         return res
             .status(400)
             .json({ error: 'Title and category are required' })
     }
-    const post = { title, category, location: location || '', date: date || '' }
-    resolvedPosts.insertOne(post)
-    //resolvedPosts.unshift(post)
+    const post = {
+        email: req.user.email,
+        title,
+        category,
+        location: location || '',
+        date: date || '',
+    }
+    await resolvedPosts.create(post)
     res.status(201).json(post)
 })
 
@@ -467,9 +478,11 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
 
 app.get('/api/conversations', requireAuth, async (req, res) => {
     //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
-    const ownedConversations = await conversations.find({
-        owners: { $in: [currentUser.email] },
-    })
+    const ownedConversations = await conversations
+        .find({
+            owners: { $in: [currentUser.email] },
+        })
+        .sort({ lastMessageAt: -1 })
     console.log('HELP')
     const tempConvos = ownedConversations
     if (ownedConversations.length != 0) {
@@ -604,7 +617,10 @@ app.post(
         console.log(sentMessage)
         await conversations.updateOne(
             { id: req.params.id },
-            { $push: { messages: sentMessage._id } }
+            {
+                $push: { messages: sentMessage._id },
+                $set: { lastMessageAt: new Date() },
+            }
         )
         const senderIndex = convo.owners.indexOf(message.sender)
         const recipientEmail = convo.owners.find(
@@ -703,7 +719,7 @@ app.get('/api/profile/security/:email', async (req, res) => {
 const defaultProfile = {
     name: 'Username A',
     bio: 'Lorem ipsum dolor sit amet',
-    picture: 'https://picsum.photos/200?random=0',
+    picture: '/pfps/default.svg',
 }
 
 app.post('/api/account/create', async (req, res) => {
@@ -721,6 +737,7 @@ app.post('/api/account/create', async (req, res) => {
     const hash2 = await generateHash(securityAnswer)
     const baseProfile = {
         ...defaultProfile,
+        name: fullName || defaultProfile.name,
         email: email,
     }
     const tempProfile = await profiles.create(baseProfile)

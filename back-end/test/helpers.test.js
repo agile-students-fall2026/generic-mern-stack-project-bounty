@@ -1,7 +1,5 @@
 import { expect } from 'chai'
 import mongoose from 'mongoose'
-import fs from 'node:fs'
-import path from 'node:path'
 import {
     connectTestDb,
     clearTestDb,
@@ -9,16 +7,6 @@ import {
     loginAs,
     logout,
 } from './helpers.js'
-
-const mockDataPath = path.join(
-    import.meta.dirname,
-    '..',
-    'mock',
-    'mockData.json'
-)
-const tt = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).users.find(
-    (u) => u.email === 'tt@gmail.com'
-)
 
 describe('test database', function () {
     this.timeout(60000) // first run downloads MongoDB, which can take a bit
@@ -41,7 +29,26 @@ describe('test database', function () {
 })
 
 describe('loginAs helper', function () {
-    afterEach(logout)
+    this.timeout(60000)
+    let tt
+
+    before(connectTestDb)
+    beforeEach(async function () {
+        const profile = await mongoose.model('profile').create({
+            name: 'Test User',
+            email: 'tt@gmail.com',
+        })
+        tt = await mongoose.model('user').create({
+            fullName: 'Test User',
+            email: 'tt@gmail.com',
+            profile: profile._id,
+        })
+    })
+    afterEach(async function () {
+        logout()
+        await clearTestDb()
+    })
+    after(disconnectTestDb)
 
     it('lets requireAuth routes through', async function () {
         const res = await loginAs(tt).get('/api/account/me')
