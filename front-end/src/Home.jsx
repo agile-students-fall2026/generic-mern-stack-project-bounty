@@ -150,6 +150,14 @@ const Home = (props) => {
     const [showAllOptions, setShowAllOptions] = useState(false)
 
     useEffect(() => {
+        props.fetchPosts()
+
+        const interval = setInterval(props.fetchPosts, 30000)
+
+        return () => clearInterval(interval)
+    }, [])
+
+    useEffect(() => {
         if (props.authLoading) {
             return
         }

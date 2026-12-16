@@ -10,6 +10,7 @@ const PrivateChat = ({
     conversations,
     setConversations,
     sendMessage,
+    fetchConversations,
 }) => {
     const { id } = useParams()
     const [text, setText] = useState('')
@@ -25,6 +26,14 @@ const PrivateChat = ({
             behavior: 'instant',
         })
     }, [conversations])
+
+    useEffect(() => {
+        fetchConversations()
+
+        const interval = setInterval(fetchConversations, 10000)
+
+        return () => clearInterval(interval)
+    }, [])
 
     useEffect(() => {
         fetch('/api/conversations')
