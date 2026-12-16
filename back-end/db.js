@@ -50,7 +50,8 @@ const conversationSchema = new mongoose.Schema({
     location: String,
     includeBounty: Boolean,
     bounty: Number,
-    read: Boolean,
+    // emails of the people who have seen the newest message
+    readBy: [String],
     messages: [{ type: mongoose.Schema.Types.ObjectId, ref: 'message' }],
     owners: [String],
     lastMessageAt: { type: Date, default: Date.now },
