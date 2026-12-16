@@ -41,23 +41,6 @@ The app has two parts that run at the same time: an Express.js back-end and a Re
 2. Clone your fork of this repository to your local machine
 3. Navigate into the project directory
 
-### 2. Set up and run the back-end
-
-1. Navigate into the back-end directory: `cd back-end`
-2. Copy the example settings file and fill in the template accordingly: `cp .env.example .env`
-3. Run `npm install` to install all dependencies listed in the package.json file
-4. Run `npm run dev` to start the Express.js server at http://localhost:3000
-5. Leave this terminal running
-
-### 3. Set up and run the front-end
-
-1. Open a second terminal and navigate into the front-end directory: `cd front-end`
-2. Run `npm install` to install all dependencies listed in the package.json file
-3. Run `npm run dev` to launch the React.js development web server
-4. Navigate your web browser to http://localhost:5173
-
-The front-end automatically sends all `/api` requests to the back-end, so both must be running.
-
 ### Running the back-end tests
 
 From the back-end directory:
