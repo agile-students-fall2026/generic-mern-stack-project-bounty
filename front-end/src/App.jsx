@@ -236,6 +236,7 @@ function App() {
                                 postsData={postsData}
                                 startConversation={startConversation}
                                 authLoading={authLoading}
+                                fetchPosts={fetchPosts}
                             />
                         }
                     />
@@ -303,6 +304,7 @@ function App() {
                                 conversations={conversations}
                                 setConversations={setConversations}
                                 sendMessage={sendMessage}
+                                fetchConversations={fetchConversations}
                             />
                         }
                     />

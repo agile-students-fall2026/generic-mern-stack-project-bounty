@@ -617,23 +617,23 @@ app.post(
                 }
             ),
             recipientEmail &&
-            notifications.create({
-                id: crypto.randomUUID(),
-                email: recipientEmail,
-                senderEmail: `${convo.owners[senderIndex]}`,
-                title: `New message • ${convo.username[senderIndex] ?? ''}`,
-                description: `About ${convo.item}: ${message.text}`,
-                time: new Date().toLocaleString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
+                notifications.create({
+                    id: crypto.randomUUID(),
+                    email: recipientEmail,
+                    senderEmail: `${convo.owners[senderIndex]}`,
+                    title: `New message • ${convo.username[senderIndex] ?? ''}`,
+                    description: `About ${convo.item}: ${message.text}`,
+                    time: new Date().toLocaleString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                    }),
+                    read: false,
+                    link: 'Open Conversation',
+                    path: `/messages/${convo.id}`,
+                    pfp: convo.pfp[senderIndex] ?? '',
                 }),
-                read: false,
-                link: 'Open Conversation',
-                path: `/messages/${convo.id}`,
-                pfp: convo.pfp[senderIndex] ?? '',
-            }),
         ])
         res.status(201).json(message)
     }
@@ -714,6 +714,11 @@ app.post('/api/account/create', async (req, res) => {
         return res
             .status(401)
             .json({ error: 'Account with email already exists.' })
+    }
+    if (!password || password.length < 8) {
+        return res
+            .status(400)
+            .json({ error: 'New password must be at least 8 characters.' })
     }
     const hash = await generateHash(password)
     const hash2 = await generateHash(securityAnswer)
