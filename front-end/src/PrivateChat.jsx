@@ -17,7 +17,6 @@ const PrivateChat = ({
     const [fileName, setFileName] = useState('No File Selected')
     const [pictureFile, setPictureFile] = useState(undefined)
     const fileInputRef = useRef(null)
-    // const [currentUser, setCurrentUser] = useState('')
 
     const convo = conversations.find((c) => String(c.id) === id)
     useEffect(() => {
@@ -165,6 +164,11 @@ const PrivateChat = ({
                             </span>
                         </div>
                     ))}
+                {/* tells you the other person has seen your last message */}
+                {convo.seen &&
+                    convo.messages.at(-1)?.sender === currentUser.email && (
+                        <p className="chatSeen">Seen</p>
+                    )}
             </div>
             {error && <p className="chatError">{error}</p>}
 

@@ -191,7 +191,58 @@ describe('conversations', function () {
             expect(res.status).to.equal(404)
         })
     })
+    describe('read status', function () {
+        // gets the chat the way the owner of the post sees it
+        const ownerView = (convoId) =>
+            request(app)
+                .get(`/api/conversations/${convoId}`)
+                .set('Cookie', owner)
 
+        const myView = (convoId) =>
+            request(app).get(`/api/conversations/${convoId}`).set('Cookie', me)
+
+        it('starts a new chat as read for both people', async function () {
+            const chat = await startChat()
+            expect((await myView(chat.body.id)).body.read).to.equal(true)
+            expect((await ownerView(chat.body.id)).body.read).to.equal(true)
+        })
+
+        it('makes a new message unread only for the other person', async function () {
+            const chat = await startChat()
+            await send(chat.body.id, 'Is it black?')
+            expect((await myView(chat.body.id)).body.read).to.equal(true)
+            expect((await ownerView(chat.body.id)).body.read).to.equal(false)
+        })
+
+        it('shows unread in the conversations list', async function () {
+            const chat = await startChat()
+            await send(chat.body.id, 'Is it black?')
+            const res = await request(app)
+                .get('/api/conversations')
+                .set('Cookie', owner)
+            expect(res.body[0].read).to.equal(false)
+        })
+
+        it('only marks the chat as read for the person who opened it', async function () {
+            const chat = await startChat()
+            await send(chat.body.id, 'Is it black?')
+            const res = await request(app)
+                .patch(`/api/conversations/${chat.body.id}/read`)
+                .set('Cookie', owner)
+            expect(res.body.read).to.equal(true)
+            expect((await myView(chat.body.id)).body.read).to.equal(true)
+        })
+
+        it('shows seen once the other person opens the chat', async function () {
+            const chat = await startChat()
+            await send(chat.body.id, 'Is it black?')
+            expect((await myView(chat.body.id)).body.seen).to.equal(false)
+            await request(app)
+                .patch(`/api/conversations/${chat.body.id}/read`)
+                .set('Cookie', owner)
+            expect((await myView(chat.body.id)).body.seen).to.equal(true)
+        })
+    })
     describe('POST /api/conversations/:id/messages', function () {
         it('adds a message from you', async function () {
             const chat = await startChat()
