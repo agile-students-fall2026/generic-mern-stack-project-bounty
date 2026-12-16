@@ -476,64 +476,6 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
     res.json(notification)
 })
 
-//let conversations = JSON.parse(
-//    fs.readFileSync(mockDataPath, 'utf8')
-//).conversations
-
-export const resetConversations = () => {
-    conversations = [
-        {
-            id: '0',
-            postId: 0,
-            email: 'test0@gmail.com',
-            username: ['Alice A.', 'Tester'],
-            pfp: [
-                'https://picsum.photos/200?random=1',
-                'https://picsum.photos/200?random=0',
-            ],
-            item: 'Lost Wallet',
-            location: 'Warren Weaver Hall, Rm. 109',
-            includeBounty: false,
-            bounty: '',
-            read: true,
-            messages: [
-                {
-                    id: '1',
-                    sender: 'test0@gmail.com',
-                    text: 'Hey, did you find my wallet?',
-                    time: '2:04 PM',
-                },
-            ],
-            owners: ['test0@gmail.com', 'tester@gmail.com'],
-        },
-        {
-            id: '2',
-            postId: 1,
-            email: 'test2@gmail.com',
-            username: ['Bob B.', 'Tester'],
-            pfp: [
-                'https://picsum.photos/200?random=3',
-                'https://picsum.photos/200?random=0',
-            ],
-            item: 'Lost Keys',
-            location: 'Bobst Library',
-            includeBounty: false,
-            bounty: '',
-            read: false,
-            messages: [
-                {
-                    id: '2',
-                    sender: 'test2@gmail.com',
-                    text: 'I think I found your keys!',
-                    time: '1:35 PM',
-                },
-            ],
-            owners: ['test2@gmail.com', 'tester@gmail.com'],
-        },
-    ]
-    updateMockData('conversations', conversations)
-}
-
 app.get('/api/conversations', requireAuth, async (req, res) => {
     //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
     const ownedConversations = await conversations
@@ -566,9 +508,10 @@ app.get('/api/conversations', requireAuth, async (req, res) => {
     res.json(tempConvos)
 })
 
-app.get('/api/conversations/:id', async (req, res) => {
-    const convo = await conversations.find({ id: req.params.id })
-    //const convo = conversations.find((c) => String(c.id) === req.params.id)
+app.get('/api/conversations/:id', requireAuth, async (req, res) => {
+    const convo = await conversations
+        .findOne({ id: req.params.id, owners: req.user.email })
+        .populate('messages')
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
@@ -595,6 +538,9 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
     if (existing) {
         return res.json(existing)
     }
+    if (!post) {
+        return res.status(404).json({ error: 'Post not found' })
+    }
     const includeBounty = req.body.includeBounty === 'true'
     const convo = {
         id: crypto.randomUUID(),
@@ -610,46 +556,33 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
         read: true,
         messages: [],
     }
-    conversations.insertOne(convo)
+    await conversations.create(convo)
     //conversations.unshift(convo)
     res.status(201).json(convo)
 })
 
-app.patch('/api/conversations/:id/read', async (req, res) => {
-    //const convo = conversations.find((c) => String(c.id) === req.params.id)
-    const convo = await conversations.find({ id: req.params.id })
+app.patch('/api/conversations/:id/read', requireAuth, async (req, res) => {
+    const convo = await conversations.findOne({
+        id: req.params.id,
+        owners: req.user.email,
+    })
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
-    const tempConvo = ownedConversations
-    if (ownedConversations.length != 0) {
-        for (const i in ownedConversations) {
-            const c = ownedConversations[i]
-            const temp = []
-            if (c.messages) {
-                for (const item in c.messages) {
-                    temp.push(await messages.findOne({ _id: c.messages[item] }))
-                }
-            }
-            console.log(temp)
-            console.log('WHY NOT')
-            tempConvo[i].messages = temp
-        }
-    }
-    convo.splice(0, convo.length, ...tempConvo)
-    console.log(convo)
-    console.log('message here')
     convo.read = true
-    console.log(convo)
-    //THIS IS LOCAL FIX LATER
+    await convo.save()
     res.json(convo)
 })
 
 app.post(
     '/api/conversations/:id/messages',
+    requireAuth,
     upload.single('image'),
     async (req, res) => {
-        const convo = await conversations.findOne({ id: req.params.id })
+        const convo = await conversations.findOne({
+            id: req.params.id,
+            owners: req.user.email,
+        })
         //const convo = conversations.find((c) => String(c.id) === req.params.id)
         //const index = conversations.findIndex(
         //    (c) => String(c.id) === req.params.id
