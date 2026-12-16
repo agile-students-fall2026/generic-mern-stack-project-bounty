@@ -23,8 +23,6 @@ function EditProfile({ profile, onSave, onCancel }) {
         })
             .then(async (res) => {
                 const data = await res.json()
-                // console.log(data)
-                // await callProfile()
                 onSave(data)
             })
             .catch((err) => console.error(err))
@@ -48,7 +46,6 @@ function EditProfile({ profile, onSave, onCancel }) {
     function handleSubmit(e) {
         e.preventDefault()
         if (!name.trim()) return
-        console.log('submitting')
         updateProfileData()
     }
 

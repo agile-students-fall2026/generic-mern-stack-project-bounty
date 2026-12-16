@@ -128,7 +128,6 @@ describe('POST /api/profile', function () {
 
         let posts = await request(app).get('/api/posts')
         posts = posts.body.filter((post) => post.email === 'tester@nyu.edu')
-        console.log('Posts:', posts)
         posts.forEach((post) => {
             expect(post.username).to.equal('new name')
             expect(post.pfp).to.equal('/uploads/new.png')
@@ -204,7 +203,6 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${otherToken}`)
             .send(post)
         const postId = postRes.body.id
-        // console.log('Post res:', postRes.status, postRes.body)
         expect(postRes.status).to.equal(201)
 
         let convo = {
@@ -218,7 +216,6 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${token}`)
             .send(convo)
         const convoId = convoRes.body.id
-        // console.log('Convo res:', convoRes.status, convoRes.body)
         expect(convoRes.status).to.equal(201)
 
         let msg = {
@@ -229,7 +226,6 @@ describe('POST /api/profile', function () {
             .post(`/api/conversations/${convoId}/messages`)
             .set('Cookie', `token=${token}`)
             .send(msg)
-        // console.log('Msg res:', msgRes.status, msgRes.body)
         expect(msgRes.status).to.equal(201)
 
         const res = await request(app)

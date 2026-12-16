@@ -10,6 +10,7 @@ import Messages from './Messages'
 import PrivateChat from './PrivateChat'
 import BountyChoice from './BountyChoice'
 import Profile from './profile/Profile'
+import UserProfile from './profile/UserProfile'
 import PostHistory from './profile/PostHistory'
 import AccountSettings from './profile/AccountSettings'
 import Login from './Login'
@@ -19,7 +20,6 @@ import ForgotPassword from './ForgotPassword'
 function App() {
     const [openMenu, setOpenMenu] = useState(false)
     const [postsData, setPostsData] = useState([])
-    const [curr, setCurr] = useState(-1)
     const [isLoggedIn, setIsLoggedIn] = useState(false)
     const [conversations, setConversations] = useState([])
     const [notifications, setNotifications] = useState([])
@@ -114,7 +114,7 @@ function App() {
                 pfp: [post.pfp, currentUser.picture],
                 item: post.title,
                 location: post.location,
-                includeBounty: post.includeBounty,
+                includeBounty: String(post.includeBounty),
                 bounty: post.bounty,
             }),
         })
@@ -234,8 +234,6 @@ function App() {
                                 currentUser={currentUser}
                                 isLoggedIn={isLoggedIn}
                                 postsData={postsData}
-                                curr={curr}
-                                setCurr={setCurr}
                                 startConversation={startConversation}
                                 authLoading={authLoading}
                             />
@@ -261,7 +259,6 @@ function App() {
                                 fetchPosts={fetchPosts}
                                 postsData={postsData}
                                 setPostsData={setPostsData}
-                                curr={curr}
                             />
                         }
                     />
@@ -275,7 +272,6 @@ function App() {
                                 fetchPosts={fetchPosts}
                                 postsData={postsData}
                                 setPostsData={setPostsData}
-                                curr={curr}
                             />
                         }
                     />
@@ -319,6 +315,7 @@ function App() {
                             />
                         }
                     />
+                    <Route path="/users/:email" element={<UserProfile />} />
                     <Route
                         path="/profile/posts"
                         element={

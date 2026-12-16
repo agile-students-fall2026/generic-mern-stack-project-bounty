@@ -123,9 +123,8 @@ app.post(
             includeBounty,
             bounty: includeBounty ? Number(bounty.trim()) : null,
         }
-        await posts.create(newPost)
         // successfully created new post
-        res.status(201).json(newPost)
+        res.status(201).json(await posts.create(newPost))
     }
 )
 
@@ -180,7 +179,11 @@ app.post(
             includeBounty,
             bounty: includeBounty ? Number(req.body.bounty) : bounty,
         }
-        await posts.findOneAndReplace({ id: id }, editedPost)
+        const edit = await posts.findOneAndUpdate(
+            { id },
+            { $set: editedPost },
+            { returnDocument: 'after' }
+        )
         await conversations.updateMany(
             { postId: editedPost.id },
             {
@@ -218,8 +221,7 @@ app.post(
                 )
             })
         )
-
-        res.status(201).json(editedPost)
+        res.status(201).json(edit)
     }
 )
 
@@ -345,6 +347,23 @@ let profile = null
 //use as a backup
 app.get('/api/profile', requireAuth, async (req, res) => {
     return res.json(req.user.profile)
+})
+
+// lets you see someone else's profile and the posts they have up
+app.get('/api/users/:email/profile', requireAuth, async (req, res) => {
+    const userProfile = await profiles
+        .findOne({ email: req.params.email })
+        .select('name bio picture email -_id')
+        .lean()
+    if (!userProfile) {
+        return res.status(404).json({ error: 'User not found' })
+    }
+    const userPosts = await posts
+        .find({ email: req.params.email })
+        .sort({ _id: -1 })
+        .select('-_id -__v')
+        .lean()
+    res.json({ ...userProfile, posts: userPosts })
 })
 
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
@@ -503,7 +522,7 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
         pfp: [post.pfp, req.user.profile.picture],
         item: item ?? '',
         location: location ?? '',
-        includeBounty: includeBounty ?? false,
+        includeBounty,
         bounty: bounty ?? '',
         // nothing has been sent yet, so there is nothing unread
         readBy: [post.email, req.user.email],
@@ -676,7 +695,6 @@ app.post('/api/account/create', async (req, res) => {
     const { fullName, email, password, securityQuestion, securityAnswer } =
         req.body
     const existing = await users.find({ email: email })
-    console.log(existing)
     //const existing = users.some((u) => String(u.email) === email)
     if (existing.length != 0) {
         return res
