@@ -64,3 +64,9 @@ From the back-end directory:
 
 - `npm test` runs the unit tests (mocha and chai)
 - `npm run coverage` runs the tests and shows the code coverage report (c8)
+
+### Docker Run
+
+1. Navigate to root directory
+2. Run "docker compose up"
+3. Navigate to localhost build on port 5173

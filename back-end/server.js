@@ -7,7 +7,7 @@ const port = process.env.PORT || 3000
 connectDb()
     .then(() => {
         console.log('Connected to MongoDB')
-        app.listen(port, () => {
+        app.listen(port, '0.0.0.0', () => {
             console.log(`Server running on http://localhost:${port}`)
         })
     })
