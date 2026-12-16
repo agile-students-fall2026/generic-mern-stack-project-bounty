@@ -477,35 +477,11 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
 })
 
 app.get('/api/conversations', requireAuth, async (req, res) => {
-    //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
     const ownedConversations = await conversations
-        .find({
-            owners: { $in: [currentUser.email] },
-        })
+        .find({ owners: req.user.email })
         .sort({ lastMessageAt: -1 })
-    console.log('HELP')
-    const tempConvos = ownedConversations
-    if (ownedConversations.length != 0) {
-        for (const i in ownedConversations) {
-            const c = ownedConversations[i]
-            const temp = []
-            if (c.messages) {
-                for (const item in c.messages) {
-                    temp.push(await messages.findOne({ _id: c.messages[item] }))
-                }
-            }
-            console.log(temp)
-            console.log('WHY NOT')
-            tempConvos[i].messages = temp
-        }
-    }
-    console.log(tempConvos)
-    console.log('HERE')
-    //const ownedConversations = conversations.filter(
-    //    (c) =>
-    //        currentUser && (c.owners ?? []).includes(String(currentUser.email))
-    //)
-    res.json(tempConvos)
+        .populate('messages')
+    res.json(ownedConversations)
 })
 
 app.get('/api/conversations/:id', requireAuth, async (req, res) => {
@@ -530,13 +506,9 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
     })
     //temp fix
     const post = await posts.findOne({ id: postId })
-    //const existing = conversations.find(
-    //    (c) =>
-    //        String(c.postId) === String(postId) &&
-    //        (c.owners ?? []).includes(String(currentUser?.email))
-    //)
     if (existing) {
-        return res.json(existing)
+        // send the full messages, not just their ids
+        return res.json(await existing.populate('messages'))
     }
     if (!post) {
         return res.status(404).json({ error: 'Post not found' })
@@ -557,7 +529,6 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
         messages: [],
     }
     await conversations.create(convo)
-    //conversations.unshift(convo)
     res.status(201).json(convo)
 })
 
@@ -583,10 +554,6 @@ app.post(
             id: req.params.id,
             owners: req.user.email,
         })
-        //const convo = conversations.find((c) => String(c.id) === req.params.id)
-        //const index = conversations.findIndex(
-        //    (c) => String(c.id) === req.params.id
-        //)
         if (!convo) {
             return res.status(404).json({ error: 'Conversation not found' })
         }
@@ -610,43 +577,39 @@ app.post(
             }),
             createdAt: new Date().toISOString(),
         }
-        console.log(message)
-        console.log('mark')
-        console.log(convo)
         const sentMessage = await messages.insertOne(message)
-        console.log(sentMessage)
-        await conversations.updateOne(
-            { id: req.params.id },
-            {
-                $push: { messages: sentMessage._id },
-                $set: { lastMessageAt: new Date() },
-            }
-        )
         const senderIndex = convo.owners.indexOf(message.sender)
         const recipientEmail = convo.owners.find(
             (e) => e && e !== message.sender
         )
-        if (recipientEmail) {
-            await notifications.create({
-                id: crypto.randomUUID(),
-                email: recipientEmail,
-                senderEmail: `${convo.owners[senderIndex]}`,
-                title: `New message • ${convo.username[senderIndex] ?? ''}`,
-                description: `About ${convo.item}: ${message.text}`,
-                time: new Date().toLocaleString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
+        // add the message to the chat and notify the other person at the same time
+        await Promise.all([
+            conversations.updateOne(
+                { id: req.params.id },
+                {
+                    $push: { messages: sentMessage._id },
+                    $set: { lastMessageAt: new Date() },
+                }
+            ),
+            recipientEmail &&
+                notifications.create({
+                    id: crypto.randomUUID(),
+                    email: recipientEmail,
+                    senderEmail: `${convo.owners[senderIndex]}`,
+                    title: `New message • ${convo.username[senderIndex] ?? ''}`,
+                    description: `About ${convo.item}: ${message.text}`,
+                    time: new Date().toLocaleString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                    }),
+                    read: false,
+                    link: 'Open Conversation',
+                    path: `/messages/${convo.id}`,
+                    pfp: convo.pfp[senderIndex] ?? '',
                 }),
-                read: false,
-                link: 'Open Conversation',
-                path: `/messages/${convo.id}`,
-                pfp: convo.pfp[senderIndex] ?? '',
-            })
-        }
-        //conversations.replaceOne({id: req.params.id}, convo)
-        //conversations[index] = convo
+        ])
         res.status(201).json(message)
     }
 )
