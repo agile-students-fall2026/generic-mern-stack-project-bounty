@@ -549,7 +549,10 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
 })
 
 app.patch('/api/conversations/:id/read', requireAuth, async (req, res) => {
-    const convo = await conversations.findOne({ id: req.params.id, owners: req.user.email })
+    const convo = await conversations.findOne({
+        id: req.params.id,
+        owners: req.user.email,
+    })
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
@@ -559,9 +562,14 @@ app.patch('/api/conversations/:id/read', requireAuth, async (req, res) => {
 })
 
 app.post(
-    '/api/conversations/:id/messages', requireAuth, upload.single('image'),
+    '/api/conversations/:id/messages',
+    requireAuth,
+    upload.single('image'),
     async (req, res) => {
-        const convo = await conversations.findOne({ id: req.params.id, owners: req.user.email })
+        const convo = await conversations.findOne({
+            id: req.params.id,
+            owners: req.user.email,
+        })
         //const convo = conversations.find((c) => String(c.id) === req.params.id)
         //const index = conversations.findIndex(
         //    (c) => String(c.id) === req.params.id
