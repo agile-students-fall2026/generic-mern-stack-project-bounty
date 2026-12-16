@@ -7,12 +7,12 @@ const Messages = ({ currentUser, conversations, setConversations }) => {
 
     useEffect(() => {
         fetch('/api/conversations')
-        .then((res) => {
-            if (!res.ok) throw new Error('Failed to fetch conversations')
-            return res.json()
-        })
-        .then((data) => setConversations(data))
-        .catch(() => setError('Could not load conversations. Try again.'))
+            .then((res) => {
+                if (!res.ok) throw new Error('Failed to fetch conversations')
+                return res.json()
+            })
+            .then((data) => setConversations(data))
+            .catch(() => setError('Could not load conversations. Try again.'))
     }, [setConversations])
 
     const filtered = conversations.filter((c) => {
@@ -20,9 +20,7 @@ const Messages = ({ currentUser, conversations, setConversations }) => {
         const username = c.username?.[otherIndex] ?? 'uh oh'
         const item = c.item ?? 'no title'
         return (
-            username
-                .toLowerCase()
-                .includes(search.toLowerCase()) ||
+            username.toLowerCase().includes(search.toLowerCase()) ||
             item.toLowerCase().includes(search.toLowerCase())
         )
     })

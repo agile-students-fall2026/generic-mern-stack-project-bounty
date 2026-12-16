@@ -133,7 +133,9 @@ const PrivateChat = ({
                 <p>
                     {convo.location ? convo.location : 'Location not provided'}
                     {' · '}
-                    {convo.includeBounty ? `Bounty: $${convo.bounty.toFixed(2)}` : 'No Bounty'}
+                    {convo.includeBounty
+                        ? `Bounty: $${convo.bounty.toFixed(2)}`
+                        : 'No Bounty'}
                 </p>
             </div>
 

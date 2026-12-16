@@ -117,47 +117,46 @@ app.get('/api/posts', async (req, res) => {
     res.json(await posts.find().sort({ _id: -1 }))
 })
 
-app.post('/api/posts', requireAuth, upload.single('image'), async (req, res) => {
-    const {
-        category,
-        title,
-        desc,
-        date,
-        time,
-        location,
-        bounty,
-    } = req.body
-    if (!title || !title.trim() || !desc || !desc.trim()) {
-        return res
-            .status(400)
-            .json({ error: 'Title and description are required' })
+app.post(
+    '/api/posts',
+    requireAuth,
+    upload.single('image'),
+    async (req, res) => {
+        const { category, title, desc, date, time, location, bounty } = req.body
+        if (!title || !title.trim() || !desc || !desc.trim()) {
+            return res
+                .status(400)
+                .json({ error: 'Title and description are required' })
+        }
+        const includeBounty = req.body.includeBounty === 'true'
+        if (includeBounty && (!bounty || !bounty.trim())) {
+            return res
+                .status(400)
+                .json({ error: 'If including bounty, bounty is required' })
+        }
+        const newPost = {
+            id: crypto.randomUUID(),
+            email: req.user.email,
+            username: req.user.profile.name,
+            pfp: req.user.profile.picture,
+            category: category || 'lost',
+            title: title.trim(),
+            desc: desc.trim(),
+            date,
+            time,
+            location,
+            image: req.file
+                ? await uploadImage(req.file)
+                : req.body.image || null,
+            includeBounty,
+            bounty: includeBounty ? Number(bounty.trim()) : null,
+        }
+        // posts.insertOne(newPost)
+        await posts.create(newPost)
+        // successfully created new post
+        res.status(201).json(newPost)
     }
-    const includeBounty = req.body.includeBounty === 'true'
-    if (includeBounty && (!bounty || !bounty.trim())) {
-        return res
-            .status(400)
-            .json({ error: 'If including bounty, bounty is required' })
-    }
-    const newPost = {
-        id: crypto.randomUUID(),
-        email: req.user.email,
-        username: req.user.profile.name,
-        pfp: req.user.profile.picture,
-        category: category || 'lost',
-        title: title.trim(),
-        desc: desc.trim(),
-        date,
-        time,
-        location,
-        image: req.file ? await uploadImage(req.file) : req.body.image || null,
-        includeBounty,
-        bounty: includeBounty ? Number(bounty.trim()) : null,
-    }
-    // posts.insertOne(newPost)
-    await posts.create(newPost)
-    // successfully created new post
-    res.status(201).json(newPost)
-})
+)
 
 app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
     const {
@@ -207,41 +206,44 @@ app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
         bounty: includeBounty ? Number(req.body.bounty) : bounty,
     }
     await posts.findOneAndReplace({ id: id }, editedPost)
-    await conversations.updateMany( 
-        { postId: editedPost.id }, 
+    await conversations.updateMany(
+        { postId: editedPost.id },
         {
             $set: {
-                item: editedPost.title, 
-                location: editedPost.location, 
-                includeBounty: editedPost.includeBounty, 
-                bounty: editedPost.bounty
-            }
+                item: editedPost.title,
+                location: editedPost.location,
+                includeBounty: editedPost.includeBounty,
+                bounty: editedPost.bounty,
+            },
         }
     )
     const convos = await conversations.find({ postId: editedPost.id })
     await Promise.all(
-        convos.map(async c => {
+        convos.map(async (c) => {
             const convoId = c.id
-            const notifs = await notifications.find({ path: `/messages/${convoId}` })
+            const notifs = await notifications.find({
+                path: `/messages/${convoId}`,
+            })
 
             await Promise.all(
-                notifs.map(async n => {
-                    const text = n.description.slice(
-                        n.description.indexOf(':') + 1
-                    ).trim()
+                notifs.map(async (n) => {
+                    const text = n.description
+                        .slice(n.description.indexOf(':') + 1)
+                        .trim()
                     await notifications.updateOne(
-                        { _id: n._id }, 
+                        { _id: n._id },
                         {
                             $set: {
-                                description: `About ${editedPost.title}: ` + text,
-                            }
+                                description:
+                                    `About ${editedPost.title}: ` + text,
+                            },
                         }
                     )
                 })
             )
         })
     )
-    
+
     res.status(201).json(editedPost)
 })
 
@@ -255,7 +257,9 @@ app.delete('/api/posts/:id', requireAuth, async (req, res) => {
         return res.status(404).json({ error: 'Post id not found' })
     }
     if (existing.email !== req.user.email) {
-        return res.status(403).json({ error: 'Users can only delete posts that belong to them' })
+        return res
+            .status(403)
+            .json({ error: 'Users can only delete posts that belong to them' })
     }
     await posts.deleteOne({ id: id })
     res.status(200).json({ message: 'success delete' })
@@ -380,13 +384,15 @@ app.post(
         if (!name || !name.trim()) {
             return res.status(400).json({ error: 'Name is required' })
         }
-        const existingProfile = await profiles.findOne({ email: req.user.email })
+        const existingProfile = await profiles.findOne({
+            email: req.user.email,
+        })
         const temp = req.user
         const tempProfile = {
             name: name.trim(),
             bio: (bio || '').trim(),
-            picture: req.file 
-                ? await uploadImage(req.file) 
+            picture: req.file
+                ? await uploadImage(req.file)
                 : req.body.picture || existingProfile.picture,
             email: temp.email,
         }
@@ -402,15 +408,15 @@ app.post(
         )
         const convos = await conversations.find({ owners: req.user.email })
         await Promise.all(
-            convos.map(async c => {
+            convos.map(async (c) => {
                 const index = c.owners.indexOf(req.user.email)
                 await conversations.updateOne(
-                    { _id: c._id }, 
+                    { _id: c._id },
                     {
                         $set: {
-                            [`username.${index}`]: tempProfile.name, 
-                            [`pfp.${index}`]: tempProfile.picture, 
-                        }
+                            [`username.${index}`]: tempProfile.name,
+                            [`pfp.${index}`]: tempProfile.picture,
+                        },
                     }
                 )
             })
@@ -553,15 +559,7 @@ app.get('/api/conversations/:id', async (req, res) => {
 
 // starts a chat about a post or returns the chat that already exists for that post
 app.post('/api/conversations', requireAuth, async (req, res) => {
-    const {
-        postId,
-        email,
-        username,
-        pfp,
-        item,
-        location,
-        bounty,
-    } = req.body
+    const { postId, email, username, pfp, item, location, bounty } = req.body
     if (postId === undefined || postId === null || postId === '') {
         return res.status(400).json({ error: 'Post id is required' })
     }

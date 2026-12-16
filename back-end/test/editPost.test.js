@@ -29,11 +29,11 @@ describe('POST /api/posts/edit', function () {
             name: 'Tester',
             bio: 'Hi',
             picture: '/uploads/test.png',
-            email: 'tester@nyu.edu'
+            email: 'tester@nyu.edu',
         })
         const user = await users.create({
             email: 'tester@nyu.edu',
-            profile: profile._id
+            profile: profile._id,
         })
         token = await createToken(user.email)
         const res = await request(app)
@@ -58,10 +58,10 @@ describe('POST /api/posts/edit', function () {
     it('rejects if no title', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                title: '', 
-                id: postId 
+            .send({
+                ...validEdit,
+                title: '',
+                id: postId,
             })
         expect(res.status).to.equal(400)
         expect(res.body.error).to.equal('Title and description are required')
@@ -70,10 +70,10 @@ describe('POST /api/posts/edit', function () {
     it('rejects if the description is only whitespace', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                desc: '   ', 
-                id: postId 
+            .send({
+                ...validEdit,
+                desc: '   ',
+                id: postId,
             })
         expect(res.status).to.equal(400)
         expect(res.body.error).to.equal('Title and description are required')
@@ -82,11 +82,11 @@ describe('POST /api/posts/edit', function () {
     it('rejects if including a bounty with no bounty', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                includeBounty: 'true', 
-                bounty: '', 
-                id: postId 
+            .send({
+                ...validEdit,
+                includeBounty: 'true',
+                bounty: '',
+                id: postId,
             })
         expect(res.status).to.equal(400)
         expect(res.body.error).to.equal(
@@ -97,11 +97,11 @@ describe('POST /api/posts/edit', function () {
     it('rejects if the bounty is whitespace when including a bounty', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                includeBounty: 'true', 
-                bounty: '   ', 
-                id: postId 
+            .send({
+                ...validEdit,
+                includeBounty: 'true',
+                bounty: '   ',
+                id: postId,
             })
         expect(res.status).to.equal(400)
     })
@@ -109,9 +109,9 @@ describe('POST /api/posts/edit', function () {
     it('rejects editing a post that does not exist', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                id: 'does-not-exist' 
+            .send({
+                ...validEdit,
+                id: 'does-not-exist',
             })
         expect(res.status).to.equal(400)
         expect(res.body.error).to.equal('Trying to edit a non existing post')
@@ -120,10 +120,10 @@ describe('POST /api/posts/edit', function () {
     it('ignores an empty bounty when not including a bounty', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                bounty: '   ', 
-                id: postId 
+            .send({
+                ...validEdit,
+                bounty: '   ',
+                id: postId,
             })
         expect(res.status).to.equal(201)
     })
@@ -131,9 +131,9 @@ describe('POST /api/posts/edit', function () {
     it('updates the post in the same spot', async function () {
         let res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                id: postId 
+            .send({
+                ...validEdit,
+                id: postId,
             })
         expect(res.status).to.equal(201)
         expect(res.body.title).to.equal('Lost Textbook')
@@ -148,9 +148,9 @@ describe('POST /api/posts/edit', function () {
     it('keeps the same id after editing', async function () {
         let res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                id: postId 
+            .send({
+                ...validEdit,
+                id: postId,
             })
         expect(res.body.id).to.equal(postId)
 
@@ -162,9 +162,9 @@ describe('POST /api/posts/edit', function () {
         const before = await request(app).get('/api/posts')
         await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                id: postId 
+            .send({
+                ...validEdit,
+                id: postId,
             })
         const after = await request(app).get('/api/posts')
         expect(after.body[1]).to.deep.equal(before.body[1])
@@ -186,10 +186,10 @@ describe('POST /api/posts/edit', function () {
     it('defaults the category to lost', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                category: '', 
-                id: postId 
+            .send({
+                ...validEdit,
+                category: '',
+                id: postId,
             })
         expect(res.body.category).to.equal('lost')
     })
@@ -197,10 +197,10 @@ describe('POST /api/posts/edit', function () {
     it('keeps the existing image when no new image is uploaded', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                image: '', 
-                id: postId 
+            .send({
+                ...validEdit,
+                image: '',
+                id: postId,
             })
         expect(res.body.image).to.equal('/uploads/old.png')
     })
@@ -210,8 +210,8 @@ describe('POST /api/posts/edit', function () {
             postId: `${postId}`,
             item: 'Lost Textbook',
             location: 'Bobst Library',
-            includeBounty: 'false', 
-            bounty: '' 
+            includeBounty: 'false',
+            bounty: '',
         }
         const convoRes = await request(app)
             .post('/api/conversations')
@@ -225,13 +225,13 @@ describe('POST /api/posts/edit', function () {
 
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                id: postId, 
-                title: 'changed', 
+            .send({
+                ...validEdit,
+                id: postId,
+                title: 'changed',
                 location: 'changed',
-                includeBounty: 'true', 
-                bounty: '4'
+                includeBounty: 'true',
+                bounty: '4',
             })
         expect(res.status).to.equal(201)
 
@@ -252,19 +252,19 @@ describe('POST /api/posts/edit', function () {
             name: 'Testee',
             bio: 'Hi',
             picture: '/uploads/testee.png',
-            email: 'testee@nyu.edu'
+            email: 'testee@nyu.edu',
         })
         const otherUser = await users.create({
             email: 'testee@nyu.edu',
-            profile: otherProfile._id
+            profile: otherProfile._id,
         })
         const otherToken = await createToken(otherUser.email)
         const convo = {
             postId: `${postId}`,
             item: 'Lost Textbook',
             location: 'Bobst Library',
-            includeBounty: 'false', 
-            bounty: '' 
+            includeBounty: 'false',
+            bounty: '',
         }
         const convoRes = await request(app)
             .post('/api/conversations')
@@ -275,7 +275,7 @@ describe('POST /api/posts/edit', function () {
         expect(convoRes.body.item).to.equal('Lost Textbook')
 
         const msg = {
-            text: 'testing', 
+            text: 'testing',
             sender: 'testee@nyu.edu',
         }
         const msgRes = await request(app)
@@ -286,17 +286,19 @@ describe('POST /api/posts/edit', function () {
 
         const res = await request(app)
             .post('/api/posts/edit')
-            .send({ 
-                ...validEdit, 
-                id: postId, 
-                title: 'changed', 
+            .send({
+                ...validEdit,
+                id: postId,
+                title: 'changed',
             })
         expect(res.status).to.equal(201)
 
         let notifs = await request(app)
             .get('/api/notifications')
             .set('Cookie', `token=${token}`)
-        notifs = notifs.body.filter((notif) => notif.path === `/messages/${convoId}`)
+        notifs = notifs.body.filter(
+            (notif) => notif.path === `/messages/${convoId}`
+        )
         notifs.forEach((notif) => {
             expect(notif.description).to.equal('About changed: testing')
         })

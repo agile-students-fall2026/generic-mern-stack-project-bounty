@@ -326,8 +326,8 @@ function App() {
                     <Route
                         path="/login"
                         element={
-                            <Login 
-                                setIsLoggedIn={setIsLoggedIn} 
+                            <Login
+                                setIsLoggedIn={setIsLoggedIn}
                                 setCurrentUser={setCurrentUser}
                             />
                         }

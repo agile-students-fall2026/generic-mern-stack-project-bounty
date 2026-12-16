@@ -16,12 +16,12 @@ describe('DELETE /api/posts/:id', function () {
             name: 'Tester',
             bio: 'Hi',
             picture: '/uploads/test.png',
-            email: 'tester@nyu.edu'
+            email: 'tester@nyu.edu',
         })
 
         const user = await users.create({
             email: 'tester@nyu.edu',
-            profile: profile._id
+            profile: profile._id,
         })
         token = await createToken(user.email)
     })
@@ -41,11 +41,11 @@ describe('DELETE /api/posts/:id', function () {
             name: 'Testee',
             bio: 'Hello',
             picture: '/uploads/testee.png',
-            email: 'testee@nyu.edu'
+            email: 'testee@nyu.edu',
         })
         const otherUser = await users.create({
             email: 'testee@nyu.edu',
-            profile: otherProfile._id
+            profile: otherProfile._id,
         })
         const otherToken = await createToken(otherUser.email)
         let post = {
@@ -64,7 +64,9 @@ describe('DELETE /api/posts/:id', function () {
             .delete(`/api/posts/${post.id}`)
             .set('Cookie', `token=${token}`)
         expect(res.status).to.equal(403)
-        expect(res.body).to.deep.equal({ error: 'Users can only delete posts that belong to them' })
+        expect(res.body).to.deep.equal({
+            error: 'Users can only delete posts that belong to them',
+        })
     })
 
     it('deletes if post id is found', async function () {

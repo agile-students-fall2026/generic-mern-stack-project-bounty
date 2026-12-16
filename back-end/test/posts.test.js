@@ -9,7 +9,8 @@ const users = mongoose.model('user')
 const profiles = mongoose.model('profile')
 let token
 
-describe('GET /api/posts', function () {    this.timeout(60000)
+describe('GET /api/posts', function () {
+    this.timeout(60000)
     before(connectTestDb)
     afterEach(clearTestDb)
     after(disconnectTestDb)
@@ -19,11 +20,11 @@ describe('GET /api/posts', function () {    this.timeout(60000)
             name: 'Tester',
             bio: 'Hi',
             picture: '/uploads/test.png',
-            email: 'tester@nyu.edu'
+            email: 'tester@nyu.edu',
         })
         const user = await users.create({
             email: 'tester@nyu.edu',
-            profile: profile._id
+            profile: profile._id,
         })
         token = await createToken(user.email)
 
@@ -61,12 +62,12 @@ describe('POST /api/posts', function () {
             name: 'Tester',
             bio: 'Hi',
             picture: '/uploads/test.png',
-            email: 'tester@nyu.edu'
+            email: 'tester@nyu.edu',
         })
 
         const user = await users.create({
             email: 'tester@nyu.edu',
-            profile: profile._id
+            profile: profile._id,
         })
         token = await createToken(user.email)
     })
@@ -99,7 +100,7 @@ describe('POST /api/posts', function () {
         const res = await request(app)
             .post('/api/posts')
             .set('Cookie', `token=${token}`)
-                .send({
+            .send({
                 title: 'title',
                 desc: 'desc',
                 includeBounty: 'false',
@@ -134,7 +135,7 @@ describe('POST /api/posts', function () {
         expect(res.status).to.equal(400)
     })
 
-    // i'd rather have image testing go in a separate file now, 
+    // i'd rather have image testing go in a separate file now,
     // what with it being changed from my original questionable
     // setup
 
@@ -168,9 +169,9 @@ describe('POST /api/posts', function () {
             desc: 'Please help, I lost my keys!',
             category: 'lost',
             location: 'Bobst Library',
-            date: '2026-11-02', 
-            includeBounty: 'true', 
-            bounty: '4'
+            date: '2026-11-02',
+            includeBounty: 'true',
+            bounty: '4',
         }
         res = await request(app)
             .post('/api/posts')
