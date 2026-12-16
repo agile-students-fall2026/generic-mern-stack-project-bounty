@@ -5,9 +5,13 @@ import './SignUp.css'
 const SignUp = (props) => {
     const navigate = useNavigate()
     const [errorText, setErrorText] = useState('')
+    const [next, setNext] = useState('')
 
     const signUp = async (e) => {
         e.preventDefault()
+
+        if (next.length < 8)
+            return setErrorText('New password must be at least 8 characters.')
 
         await fetch('/api/account/create', {
             method: 'POST',
@@ -58,6 +62,8 @@ const SignUp = (props) => {
                         id="password"
                         type="password"
                         autoComplete="on"
+                        value={next}
+                        onChange={(e) => setNext(e.target.value)}
                         required
                     />
                 </div>
