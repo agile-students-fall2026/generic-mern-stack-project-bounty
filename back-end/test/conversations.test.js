@@ -141,9 +141,7 @@ describe('conversations', function () {
 
             // sending a message in the older chat moves it to the top
             await send(older.body.id, 'Still looking?')
-            res = await request(app)
-                .get('/api/conversations')
-                .set('Cookie', me)
+            res = await request(app).get('/api/conversations').set('Cookie', me)
             expect(res.body[0].id).to.equal(older.body.id)
         })
     })
