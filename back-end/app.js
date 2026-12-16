@@ -788,6 +788,7 @@ app.post('/api/account/create', async (req, res) => {
     const hash2 = await generateHash(securityAnswer)
     const baseProfile = {
         ...defaultProfile,
+        name: fullName || defaultProfile.name,
         email: email,
     }
     const tempProfile = await profiles.create(baseProfile)
