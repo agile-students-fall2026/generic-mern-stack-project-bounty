@@ -525,9 +525,11 @@ export const resetConversations = () => {
 
 app.get('/api/conversations', requireAuth, async (req, res) => {
     //conversations = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).conversations;
-    const ownedConversations = await conversations.find({
-        owners: { $in: [currentUser.email] },
-    })
+    const ownedConversations = await conversations
+        .find({
+            owners: { $in: [currentUser.email] },
+        })
+        .sort({ lastMessageAt: -1 })
     console.log('HELP')
     const tempConvos = ownedConversations
     if (ownedConversations.length != 0) {
@@ -671,7 +673,10 @@ app.post(
         console.log(sentMessage)
         await conversations.updateOne(
             { id: req.params.id },
-            { $push: { messages: sentMessage._id } }
+            {
+                $push: { messages: sentMessage._id },
+                $set: { lastMessageAt: new Date() },
+            }
         )
         const senderIndex = convo.owners.indexOf(message.sender)
         const recipientEmail = convo.owners.find(

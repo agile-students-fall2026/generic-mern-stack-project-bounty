@@ -142,17 +142,18 @@ function App() {
         if (!res.ok) throw new Error('Failed to send message')
         const message = await res.json()
 
-        setConversations((prev) =>
-            prev.map((c) =>
-                String(c.id) === String(convoId)
-                    ? {
-                          ...c,
-                          read: true,
-                          messages: [...c.messages, message],
-                      }
-                    : c
-            )
-        )
+        setConversations((prev) => {
+            const convo = prev.find((c) => String(c.id) === String(convoId))
+            if (!convo) return prev
+            return [
+                {
+                    ...convo,
+                    read: true,
+                    messages: [...convo.messages, message],
+                },
+                ...prev.filter((c) => String(c.id) !== String(convoId)),
+            ]
+        })
     }
 
     return (
