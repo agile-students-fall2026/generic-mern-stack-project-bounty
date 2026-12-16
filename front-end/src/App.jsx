@@ -24,31 +24,43 @@ function App() {
     const [conversations, setConversations] = useState([])
     const [notifications, setNotifications] = useState([])
     const [currentUser, setCurrentUser] = useState(null)
+    const [authLoading, setAuthLoading] = useState(true)
 
     useEffect(() => {
-        fetchPosts()
-        fetchConversations()
-
-        fetch('/api/notifications')
-            .then((res) => res.json())
-            .then((data) => setNotifications(data))
-            .catch((err) => console.error(err))
-    }, [isLoggedIn])
+        fetch('/api/user')
+            .then(async (res) => {
+                if (!res.ok) {
+                    setIsLoggedIn(false)
+                    setCurrentUser(null)
+                    return
+                }
+                const user = await res.json()
+                setCurrentUser(user)
+                setIsLoggedIn(true)
+            })
+            .catch((err) => {
+                console.error(err)
+                setIsLoggedIn(false)
+                setCurrentUser(null)
+            })
+            .finally(() => setAuthLoading(false))
+    }, [])
 
     useEffect(() => {
-        if (!isLoggedIn) {
-            setCurrentUser(null)
+        if (authLoading) {
             return
         }
 
-        fetch('/api/user')
-            .then((res) => res.json())
-            .then((user) => {
-                setCurrentUser(user)
-                // console.log(user)
-            })
-            .catch((err) => console.error(err))
-    }, [isLoggedIn])
+        if (isLoggedIn) {
+            fetchPosts()
+            fetchConversations()
+
+            fetch('/api/notifications')
+                .then((res) => res.json())
+                .then((data) => setNotifications(data))
+                .catch((err) => console.error(err))
+        }
+    }, [isLoggedIn, authLoading])
 
     // used so that bountyChoice can update back-end of posts
     const fetchPosts = () => {
@@ -218,6 +230,7 @@ function App() {
                                 curr={curr}
                                 setCurr={setCurr}
                                 startConversation={startConversation}
+                                authLoading={authLoading}
                             />
                         }
                     />
@@ -311,7 +324,12 @@ function App() {
                     />
                     <Route
                         path="/login"
-                        element={<Login setIsLoggedIn={setIsLoggedIn} />}
+                        element={
+                            <Login 
+                                setIsLoggedIn={setIsLoggedIn} 
+                                setCurrentUser={setCurrentUser}
+                            />
+                        }
                     />
                     <Route
                         path="/signup"

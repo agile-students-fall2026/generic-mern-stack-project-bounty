@@ -17,9 +17,12 @@ const Login = (props) => {
                 password: e.target.elements.password.value,
             }),
         })
-            .then((response) => {
+            .then(async (response) => {
                 if (response.ok) {
+                    const userRes = await fetch('/api/user')
+                    const user = await userRes.json()
                     props.setIsLoggedIn(true)
+                    props.setCurrentUser(user)
                     navigate('/')
                 } else {
                     if (response.status === 400) {
