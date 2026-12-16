@@ -382,6 +382,23 @@ app.get('/api/profile', requireAuth, async (req, res) => {
     return res.json(req.user.profile)
 })
 
+// lets you see someone else's profile and the posts they have up
+app.get('/api/users/:email/profile', requireAuth, async (req, res) => {
+    const userProfile = await profiles
+        .findOne({ email: req.params.email })
+        .select('name bio picture email -_id')
+        .lean()
+    if (!userProfile) {
+        return res.status(404).json({ error: 'User not found' })
+    }
+    const userPosts = await posts
+        .find({ email: req.params.email })
+        .sort({ _id: -1 })
+        .select('-_id -__v')
+        .lean()
+    res.json({ ...userProfile, posts: userPosts })
+})
+
 app.post('/api/profile/logout', upload.single('image'), (req, res) => {
     currentUser = null
     profile = null

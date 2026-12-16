@@ -10,6 +10,7 @@ import Messages from './Messages'
 import PrivateChat from './PrivateChat'
 import BountyChoice from './BountyChoice'
 import Profile from './profile/Profile'
+import UserProfile from './profile/UserProfile'
 import PostHistory from './profile/PostHistory'
 import AccountSettings from './profile/AccountSettings'
 import Login from './Login'
@@ -318,6 +319,7 @@ function App() {
                             />
                         }
                     />
+                    <Route path="/users/:email" element={<UserProfile />} />
                     <Route
                         path="/profile/posts"
                         element={
