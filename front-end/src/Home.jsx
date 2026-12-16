@@ -20,10 +20,19 @@ const PostElement = (props) => {
         <>
             <div className="docs">
                 <div className="header">
-                    <div className="profile">
+                    {/* clicking the name opens that person's profile */}
+                    <Link
+                        className="profile"
+                        to={
+                            props.email === props.currentUser.email
+                                ? '/profile'
+                                : `/users/${encodeURIComponent(props.email)}`
+                        }
+                        style={{ textDecoration: 'none', color: 'inherit' }}
+                    >
                         <img className="icon" src={props.pfp} alt="" />
                         <p>{props.username}</p>
-                    </div>
+                    </Link>
                     <button
                         className={
                             props.showAllOptions ? 'closeSettings' : 'settings'
