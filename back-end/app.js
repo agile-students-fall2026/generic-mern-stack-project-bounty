@@ -770,7 +770,7 @@ app.get('/api/profile/security/:email', async (req, res) => {
 const defaultProfile = {
     name: 'Username A',
     bio: 'Lorem ipsum dolor sit amet',
-    picture: 'https://picsum.photos/200?random=0',
+    picture: '/pfps/default.svg',
 }
 
 app.post('/api/account/create', async (req, res) => {
