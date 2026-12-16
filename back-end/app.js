@@ -151,10 +151,8 @@ app.post(
             includeBounty,
             bounty: includeBounty ? Number(bounty.trim()) : null,
         }
-        // posts.insertOne(newPost)
-        await posts.create(newPost)
         // successfully created new post
-        res.status(201).json(newPost)
+        res.status(201).json(await posts.create(newPost))
     }
 )
 
@@ -209,7 +207,11 @@ app.post(
             includeBounty,
             bounty: includeBounty ? Number(req.body.bounty) : bounty,
         }
-        await posts.findOneAndReplace({ id: id }, editedPost)
+        const edit = await posts.findOneAndUpdate(
+            { id },
+            { $set: editedPost },
+            { returnDocument: 'after' }
+        )
         await conversations.updateMany(
             { postId: editedPost.id },
             {
@@ -247,8 +249,7 @@ app.post(
                 )
             })
         )
-
-        res.status(201).json(editedPost)
+        res.status(201).json(edit)
     }
 )
 
