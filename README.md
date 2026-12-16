@@ -68,3 +68,25 @@ docker compose down
 
 Public build hosted on Digital Ocean Droplet:
 [Bounty](http://162.243.222.164/)
+
+### Environment Variables
+
+In the docker-compose file, you will see a line labeled "ENVIRONMENT". It should appear as so:
+
+```bash
+    back-end:
+        build:
+            context: ./back-end
+        container_name: bounty-back-end
+        ports:
+            - '3000:3000'
+        environment:
+            - API_TARGET=http://back-end:3000
+            - MONGODB_URI=mongodb://mongodb:27017
+        networks:
+            - bounty-network
+        depends_on:
+            - mongodb
+```
+
+Next to MONGODB_URI, set to whatever database you want to connect to.
