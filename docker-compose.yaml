@@ -1,4 +1,14 @@
 services:
+    mongodb:
+        image: mongo:7
+        container_name: bounty-db
+        ports:
+            - '27017:27017'
+        volumes:
+            - mongo_data:/data/db
+        networks:
+            - bounty-network
+
     back-end:
         build:
             context: ./back-end
@@ -7,11 +17,11 @@ services:
             - '3000:3000'
         environment:
             - API_TARGET=http://back-end:3000
-            - MONGODB_USERNAME=nmh6063_db_user
-            - MONGODB_PASSWORD=1YkU88YMR5iMiEQN
-            - MONGODB_URI=mongodb+srv://nmh6063_db_user:1YkU88YMR5iMiEQN@cluster0.cdjkpep.mongodb.net/bounty
+            - MONGODB_URI=mongodb://mongodb:27017
         networks:
             - bounty-network
+        depends_on:
+            - mongodb
     front-end:
         build:
             context: ./front-end
@@ -25,3 +35,6 @@ services:
 networks:
     bounty-network:
         driver: bridge
+
+volumes:
+    mongo_data:
