@@ -275,20 +275,31 @@ app.delete('/api/posts/:id', requireAuth, async (req, res) => {
 //    fs.readFileSync(mockDataPath, 'utf8')
 //).resolvedPosts
 
-app.get('/api/posts/resolved', async (req, res) => {
-    res.json(await resolvedPosts.find())
+app.get('/api/posts/resolved', requireAuth, async (req, res) => {
+    // only your own resolved posts, newest first
+    const history = await resolvedPosts
+        .find({ email: req.user.email })
+        .sort({ _id: -1 })
+        .select('-_id -__v')
+        .lean()
+    res.json(history)
 })
 
-app.post('/api/posts/resolved', (req, res) => {
-    const { email, title, category, location, date } = req.body
+app.post('/api/posts/resolved', requireAuth, async (req, res) => {
+    const { title, category, location, date } = req.body
     if (!title || !category) {
         return res
             .status(400)
             .json({ error: 'Title and category are required' })
     }
-    const post = { title, category, location: location || '', date: date || '' }
-    resolvedPosts.insertOne(post)
-    //resolvedPosts.unshift(post)
+    const post = {
+        email: req.user.email,
+        title,
+        category,
+        location: location || '',
+        date: date || '',
+    }
+    await resolvedPosts.create(post)
     res.status(201).json(post)
 })
 
