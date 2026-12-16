@@ -1,5 +1,4 @@
 import express from 'express'
-import fs from 'node:fs'
 import path from 'node:path'
 import multer from 'multer'
 import bcrypt from 'bcrypt'
@@ -9,7 +8,6 @@ import mongoose from 'mongoose'
 import './db.js'
 
 const app = express()
-const mockDataPath = path.join(import.meta.dirname, 'mock', 'mockData.json')
 const users = mongoose.model('user')
 const profiles = mongoose.model('profile')
 const posts = mongoose.model('post')
@@ -21,12 +19,6 @@ const notifications = mongoose.model('notification')
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
-
-// mock data for now, until the database is set up next sprint
-app.get('/api/mockData', (req, res) => {
-    const data = JSON.parse(fs.readFileSync(mockDataPath, 'utf8'))
-    res.json(data)
-})
 
 // taken from express lecture notes
 // enable file uploads saved to disk in a directory named 'public/uploads'
@@ -350,8 +342,7 @@ app.get('/uploads/:id', async (req, res) => {
     }
 })
 
-// Default profile
-let profile = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile
+let profile = null
 
 //use as a backup
 app.get('/api/profile', requireAuth, async (req, res) => {

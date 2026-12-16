@@ -116,7 +116,6 @@ function App() {
                 location: post.location,
                 includeBounty: String(post.includeBounty),
                 bounty: post.bounty,
-                email: post.email,
             }),
         })
         if (!res.ok) throw new Error('Failed to start conversation')
