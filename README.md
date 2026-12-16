@@ -51,8 +51,18 @@ From the back-end directory:
 ### Docker Run
 
 1. Navigate to root directory
-2. Run "docker compose up"
+2. Run the following:
+
+```bash
+docker compose up -d --build
+```
+
 3. Navigate to localhost build on port 5173
+4. To take down, run the following command:
+
+```bash
+docker compose down
+```
 
 ### Digital Ocean URL
 
