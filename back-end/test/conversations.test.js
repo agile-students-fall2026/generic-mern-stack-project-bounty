@@ -131,9 +131,17 @@ describe('conversations', function () {
                 .set('Cookie', owner)
                 .send({ title: 'Lost Keys', desc: 'Red keychain' })
             const older = await startChat()
-            await startChat(post2.body.id)
+            const newer = await startChat(post2.body.id)
+
+            // newest chat is first before any messages
+            let res = await request(app)
+                .get('/api/conversations')
+                .set('Cookie', me)
+            expect(res.body[0].id).to.equal(newer.body.id)
+
+            // sending a message in the older chat moves it to the top
             await send(older.body.id, 'Still looking?')
-            const res = await request(app)
+            res = await request(app)
                 .get('/api/conversations')
                 .set('Cookie', me)
             expect(res.body[0].id).to.equal(older.body.id)
