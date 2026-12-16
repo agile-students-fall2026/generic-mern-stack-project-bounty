@@ -58,6 +58,7 @@ describe('POST /api/posts/edit', function () {
     it('rejects if no title', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 title: '',
@@ -70,6 +71,7 @@ describe('POST /api/posts/edit', function () {
     it('rejects if the description is only whitespace', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 desc: '   ',
@@ -82,6 +84,7 @@ describe('POST /api/posts/edit', function () {
     it('rejects if including a bounty with no bounty', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 includeBounty: 'true',
@@ -97,6 +100,7 @@ describe('POST /api/posts/edit', function () {
     it('rejects if the bounty is whitespace when including a bounty', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 includeBounty: 'true',
@@ -109,6 +113,7 @@ describe('POST /api/posts/edit', function () {
     it('rejects editing a post that does not exist', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 id: 'does-not-exist',
@@ -120,6 +125,7 @@ describe('POST /api/posts/edit', function () {
     it('ignores an empty bounty when not including a bounty', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 bounty: '   ',
@@ -131,6 +137,7 @@ describe('POST /api/posts/edit', function () {
     it('updates the post in the same spot', async function () {
         let res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 id: postId,
@@ -148,6 +155,7 @@ describe('POST /api/posts/edit', function () {
     it('keeps the same id after editing', async function () {
         let res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 id: postId,
@@ -162,6 +170,7 @@ describe('POST /api/posts/edit', function () {
         const before = await request(app).get('/api/posts')
         await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 id: postId,
@@ -173,6 +182,7 @@ describe('POST /api/posts/edit', function () {
     it('trims the title and description', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 title: '  Lost Textbook  ',
@@ -186,6 +196,7 @@ describe('POST /api/posts/edit', function () {
     it('defaults the category to lost', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 category: '',
@@ -197,6 +208,7 @@ describe('POST /api/posts/edit', function () {
     it('keeps the existing image when no new image is uploaded', async function () {
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 image: '',
@@ -225,6 +237,7 @@ describe('POST /api/posts/edit', function () {
 
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 id: postId,
@@ -286,6 +299,7 @@ describe('POST /api/posts/edit', function () {
 
         const res = await request(app)
             .post('/api/posts/edit')
+            .set('Cookie', `token=${token}`)
             .send({
                 ...validEdit,
                 id: postId,

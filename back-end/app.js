@@ -158,94 +158,99 @@ app.post(
     }
 )
 
-app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
-    const {
-        id,
-        email,
-        username,
-        pfp,
-        category,
-        title,
-        desc,
-        date,
-        time,
-        location,
-        bounty,
-    } = req.body
-    if (!title || !title.trim() || !desc || !desc.trim()) {
-        return res
-            .status(400)
-            .json({ error: 'Title and description are required' })
-    }
-    const includeBounty = req.body.includeBounty === 'true'
-    if (includeBounty && (!bounty || !bounty.trim())) {
-        return res
-            .status(400)
-            .json({ error: 'If including bounty, bounty is required' })
-    }
-    const existing = await posts.findOne({ id: id })
-    if (!existing) {
-        return res
-            .status(400)
-            .json({ error: 'Trying to edit a non existing post' })
-    }
-    const targetPost = await posts.findOne({ id: id })
-    const editedPost = {
-        id: targetPost.id,
-        email,
-        username,
-        pfp,
-        category: category || 'lost',
-        title: title.trim(),
-        desc: desc.trim(),
-        date,
-        time,
-        location,
-        image: req.file ? await uploadImage(req.file) : targetPost.image,
-        includeBounty,
-        bounty: includeBounty ? Number(req.body.bounty) : bounty,
-    }
-    await posts.findOneAndReplace({ id: id }, editedPost)
-    await conversations.updateMany(
-        { postId: editedPost.id },
-        {
-            $set: {
-                item: editedPost.title,
-                location: editedPost.location,
-                includeBounty: editedPost.includeBounty,
-                bounty: editedPost.bounty,
-            },
+app.post(
+    '/api/posts/edit',
+    requireAuth,
+    upload.single('image'),
+    async (req, res) => {
+        const {
+            id,
+            email,
+            username,
+            pfp,
+            category,
+            title,
+            desc,
+            date,
+            time,
+            location,
+            bounty,
+        } = req.body
+        if (!title || !title.trim() || !desc || !desc.trim()) {
+            return res
+                .status(400)
+                .json({ error: 'Title and description are required' })
         }
-    )
-    const convos = await conversations.find({ postId: editedPost.id })
-    await Promise.all(
-        convos.map(async (c) => {
-            const convoId = c.id
-            const notifs = await notifications.find({
-                path: `/messages/${convoId}`,
-            })
-
-            await Promise.all(
-                notifs.map(async (n) => {
-                    const text = n.description
-                        .slice(n.description.indexOf(':') + 1)
-                        .trim()
-                    await notifications.updateOne(
-                        { _id: n._id },
-                        {
-                            $set: {
-                                description:
-                                    `About ${editedPost.title}: ` + text,
-                            },
-                        }
-                    )
+        const includeBounty = req.body.includeBounty === 'true'
+        if (includeBounty && (!bounty || !bounty.trim())) {
+            return res
+                .status(400)
+                .json({ error: 'If including bounty, bounty is required' })
+        }
+        const existing = await posts.findOne({ id: id })
+        if (!existing) {
+            return res
+                .status(400)
+                .json({ error: 'Trying to edit a non existing post' })
+        }
+        const targetPost = await posts.findOne({ id: id })
+        const editedPost = {
+            id: targetPost.id,
+            email,
+            username,
+            pfp,
+            category: category || 'lost',
+            title: title.trim(),
+            desc: desc.trim(),
+            date,
+            time,
+            location,
+            image: req.file ? await uploadImage(req.file) : targetPost.image,
+            includeBounty,
+            bounty: includeBounty ? Number(req.body.bounty) : bounty,
+        }
+        await posts.findOneAndReplace({ id: id }, editedPost)
+        await conversations.updateMany(
+            { postId: editedPost.id },
+            {
+                $set: {
+                    item: editedPost.title,
+                    location: editedPost.location,
+                    includeBounty: editedPost.includeBounty,
+                    bounty: editedPost.bounty,
+                },
+            }
+        )
+        const convos = await conversations.find({ postId: editedPost.id })
+        await Promise.all(
+            convos.map(async (c) => {
+                const convoId = c.id
+                const notifs = await notifications.find({
+                    path: `/messages/${convoId}`,
                 })
-            )
-        })
-    )
 
-    res.status(201).json(editedPost)
-})
+                await Promise.all(
+                    notifs.map(async (n) => {
+                        const text = n.description
+                            .slice(n.description.indexOf(':') + 1)
+                            .trim()
+                        await notifications.updateOne(
+                            { _id: n._id },
+                            {
+                                $set: {
+                                    description:
+                                        `About ${editedPost.title}: ` + text,
+                                },
+                            }
+                        )
+                    })
+                )
+            })
+        )
+
+        res.status(201).json(editedPost)
+    }
+)
 
 // used to resolve posts, i.e. delete from back-end... should also be used in the
 // delete for edit posts
