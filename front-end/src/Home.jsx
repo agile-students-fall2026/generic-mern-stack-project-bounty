@@ -22,7 +22,7 @@ const PostElement = (props) => {
                     <Link
                         className="profile"
                         to={
-                            props.email === props.currentUser.email
+                            props.email === props.currentUser?.email
                                 ? '/profile'
                                 : `/users/${encodeURIComponent(props.email)}`
                         }

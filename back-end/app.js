@@ -523,7 +523,7 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
         pfp: [post.pfp, req.user.profile.picture],
         item: item ?? '',
         location: location ?? '',
-        includeBounty: includeBounty ?? false,
+        includeBounty,
         bounty: bounty ?? '',
         read: true,
         messages: [],

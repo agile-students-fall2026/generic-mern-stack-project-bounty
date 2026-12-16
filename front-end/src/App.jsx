@@ -114,7 +114,7 @@ function App() {
                 pfp: [post.pfp, currentUser.picture],
                 item: post.title,
                 location: post.location,
-                includeBounty: post.includeBounty,
+                includeBounty: String(post.includeBounty),
                 bounty: post.bounty,
                 email: post.email,
             }),
