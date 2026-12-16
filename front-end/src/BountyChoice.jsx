@@ -122,7 +122,7 @@ const BountyChoice = (props) => {
                     {!isSubmitted && !showCamera && (
                         <div className="bountyDisplay">
                             <h2>Bounty</h2>
-                            <p>${bounty}</p>
+                            <p>${bounty.toFixed(2)}</p>
                         </div>
                     )}
 
@@ -178,7 +178,13 @@ const BountyChoice = (props) => {
                                         {choice.owners[0] ===
                                         props.currentUser.email
                                             ? choice.username[1]
-                                            : choice.username[0]}
+                                            : choice.username[0]}{' '}
+                                        (
+                                        {choice.owners[0] ===
+                                        props.currentUser.email
+                                            ? choice.owners[1]
+                                            : choice.owners[0]}
+                                        )
                                     </p>
                                 </button>
                             ))}

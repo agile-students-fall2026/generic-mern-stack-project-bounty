@@ -106,7 +106,12 @@ const PostElement = (props) => {
                     </div>
                     {props.date && (
                         <p>
-                            <strong>Date:</strong> {props.date}
+                            <strong>Date:</strong>{' '}
+                            {new Date(props.date).toLocaleString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                            })}
                         </p>
                     )}
                     {props.time && (

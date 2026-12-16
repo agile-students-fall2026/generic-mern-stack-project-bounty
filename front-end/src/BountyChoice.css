@@ -71,6 +71,13 @@
     color: white;
 }
 
+.choices .name {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    text-align: center;
+    white-space: normal;
+}
+
 .choices .pfp {
     border: none;
     border-radius: 50%;
