@@ -21,21 +21,24 @@ const profileSchema = new mongoose.Schema({
     email: String,
 })
 
-const postSchema = new mongoose.Schema({
-    id: String,
-    email: String,
-    username: String,
-    pfp: String,
-    category: String,
-    title: String,
-    desc: String,
-    date: String,
-    time: String,
-    location: String,
-    image: String,
-    includeBounty: Boolean,
-    bounty: Number,
-})
+const postSchema = new mongoose.Schema(
+    {
+        id: String,
+        email: String,
+        username: String,
+        pfp: String,
+        category: String,
+        title: String,
+        desc: String,
+        date: String,
+        time: String,
+        location: String,
+        image: String,
+        includeBounty: Boolean,
+        bounty: Number,
+    },
+    { timestamps: true }
+)
 
 const conversationSchema = new mongoose.Schema({
     id: String,

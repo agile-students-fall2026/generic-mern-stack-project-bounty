@@ -53,7 +53,6 @@ const EditPost = (props) => {
                     submitLabel="Save Changes"
                     isSubmitted={isSubmitted}
                     setIsSubmitted={setIsSubmitted}
-                    curr={id}
                     fetchPosts={props.fetchPosts}
                 />
             )}

@@ -20,7 +20,6 @@ import ForgotPassword from './ForgotPassword'
 function App() {
     const [openMenu, setOpenMenu] = useState(false)
     const [postsData, setPostsData] = useState([])
-    const [curr, setCurr] = useState(-1)
     const [isLoggedIn, setIsLoggedIn] = useState(false)
     const [conversations, setConversations] = useState([])
     const [notifications, setNotifications] = useState([])
@@ -115,7 +114,7 @@ function App() {
                 pfp: [post.pfp, currentUser.picture],
                 item: post.title,
                 location: post.location,
-                includeBounty: post.includeBounty,
+                includeBounty: String(post.includeBounty),
                 bounty: post.bounty,
                 email: post.email,
             }),
@@ -234,8 +233,6 @@ function App() {
                                 currentUser={currentUser}
                                 isLoggedIn={isLoggedIn}
                                 postsData={postsData}
-                                curr={curr}
-                                setCurr={setCurr}
                                 startConversation={startConversation}
                                 authLoading={authLoading}
                             />
@@ -261,7 +258,6 @@ function App() {
                                 fetchPosts={fetchPosts}
                                 postsData={postsData}
                                 setPostsData={setPostsData}
-                                curr={curr}
                             />
                         }
                     />
@@ -275,7 +271,6 @@ function App() {
                                 fetchPosts={fetchPosts}
                                 postsData={postsData}
                                 setPostsData={setPostsData}
-                                curr={curr}
                             />
                         }
                     />

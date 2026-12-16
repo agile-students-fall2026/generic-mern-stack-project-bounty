@@ -6,8 +6,6 @@ const PostElement = (props) => {
     const [showOptions, setShowOptions] = useState(false)
 
     const toggleOptions = () => {
-        props.setCurr(props.id)
-        props.setShowAllOptions((prev) => !prev)
         setShowOptions((prev) => !prev)
     }
 
@@ -24,14 +22,30 @@ const PostElement = (props) => {
                     <Link
                         className="profile"
                         to={
-                            props.email === props.currentUser.email
+                            props.email === props.currentUser?.email
                                 ? '/profile'
                                 : `/users/${encodeURIComponent(props.email)}`
                         }
                         style={{ textDecoration: 'none', color: 'inherit' }}
                     >
                         <img className="icon" src={props.pfp} alt="" />
-                        <p>{props.username}</p>
+                        <p>
+                            {props.username} •
+                            {props.createdAt !== props.updatedAt
+                                ? ` Edited ${new Date(
+                                      props.createdAt
+                                  ).toLocaleString('en-US', {
+                                      month: 'short',
+                                      day: 'numeric',
+                                  })}`
+                                : ` ${new Date(props.createdAt).toLocaleString(
+                                      'en-US',
+                                      {
+                                          month: 'short',
+                                          day: 'numeric',
+                                      }
+                                  )}`}
+                        </p>
                     </Link>
                     <button
                         className={
@@ -42,7 +56,6 @@ const PostElement = (props) => {
                         ...
                     </button>
                 </div>
-                {/* doesn't work yet. needs to be based on ids not text, but yeah it works for demo */}
                 {showOptions && (
                     <div className="buttons">
                         {props.email === props.currentUser.email && (
@@ -224,13 +237,13 @@ const Home = (props) => {
                                             ? -1
                                             : element.bounty
                                     }
-                                    setCurr={props.setCurr}
-                                    curr={props.curr}
                                     postsData={props.postsData}
                                     showAllOptions={showAllOptions}
                                     setShowAllOptions={setShowAllOptions}
                                     onMessage={() => openChat(element)}
                                     currentUser={props.currentUser}
+                                    createdAt={element.createdAt}
+                                    updatedAt={element.updatedAt}
                                 />
                             )
                         })}
