@@ -156,6 +156,11 @@ function App() {
         })
     }
 
+    // wait until we know who is logged in, so pages don't load without a user
+    if (authLoading) {
+        return <p>Loading...</p>
+    }
+
     return (
         <>
             <Router>

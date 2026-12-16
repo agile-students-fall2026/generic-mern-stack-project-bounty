@@ -60,6 +60,11 @@ const PrivateChat = ({
             .catch((err) => console.error(err))
     }, [id, convo?.read, setConversations])
 
+    // after a reload the chats are still loading, so wait for them
+    if (!convo || !currentUser) {
+        return <p>Loading...</p>
+    }
+
     const otherIndex = convo.owners.findIndex(
         (owner) => owner !== currentUser.email
     )
