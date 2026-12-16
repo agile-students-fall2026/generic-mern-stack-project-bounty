@@ -50,6 +50,7 @@ const conversationSchema = new mongoose.Schema({
     read: Boolean,
     messages: [{ type: mongoose.Schema.Types.ObjectId, ref: 'message' }],
     owners: [String],
+    lastMessageAt: { type: Date, default: Date.now },
 })
 
 const messageSchema = new mongoose.Schema({
