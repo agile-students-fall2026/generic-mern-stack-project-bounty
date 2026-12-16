@@ -21,20 +21,11 @@ const notifications = mongoose.model('notification')
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
-//app.use('/uploads', express.static('public/uploads'))
-
 // mock data for now, until the database is set up next sprint
 app.get('/api/mockData', (req, res) => {
     const data = JSON.parse(fs.readFileSync(mockDataPath, 'utf8'))
     res.json(data)
 })
-
-//So that data can persist between sessions
-const updateMockData = (item, newData) => {
-    const data = JSON.parse(fs.readFileSync(mockDataPath, 'utf8'))
-    data[item] = newData
-    fs.writeFileSync(mockDataPath, JSON.stringify(data, null, 2))
-}
 
 // taken from express lecture notes
 // enable file uploads saved to disk in a directory named 'public/uploads'
@@ -43,11 +34,6 @@ const updateMockData = (item, newData) => {
 export const storage = multer.memoryStorage()
 const upload = multer({
     storage: storage,
-    // saves uploaded files into directory public/uploads
-    //adjust away from local
-    //destination: function (req, file, cb) {
-    //    cb(null, 'public/uploads')
-    //},
     // creates filename based on current time
     filename: function (req, file, cb) {
         cb(
@@ -80,7 +66,6 @@ export const requireAuth = async (req, res, next) => {
     try {
         const { email } = jwt.verify(token, JWT_SECRET)
         const user = await users.findOne({ email: email }).populate('profile')
-        // const user = await users.findOne({ email }).populate('profile')
         if (!user) {
             return res.status(401).json({ error: 'You need to be logged in.' })
         }
@@ -99,8 +84,6 @@ app.get('/api/account/me', requireAuth, (req, res) => {
     res.json({ email: req.user.email, profile: req.user.profile })
 })
 
-//const upload = multer({ storage: storage })
-
 //Current session user
 let currentUser = null
 
@@ -108,10 +91,6 @@ let currentUser = null
 export const setCurrentUser = (user) => {
     currentUser = user
 }
-
-// app.get('/api/user', requireAuth, async (req, res) => {
-//     res.json(req.user)
-// })
 
 app.get('/api/posts', async (req, res) => {
     res.json(await posts.find().sort({ _id: -1 }))
@@ -151,7 +130,6 @@ app.post(
             includeBounty,
             bounty: includeBounty ? Number(bounty.trim()) : null,
         }
-        // posts.insertOne(newPost)
         await posts.create(newPost)
         // successfully created new post
         res.status(201).json(newPost)
@@ -270,11 +248,6 @@ app.delete('/api/posts/:id', requireAuth, async (req, res) => {
     res.status(200).json({ message: 'success delete' })
 })
 
-// resolved posts start from the mock data and new ones are added when a post is resolved
-//const resolvedPosts = JSON.parse(
-//    fs.readFileSync(mockDataPath, 'utf8')
-//).resolvedPosts
-
 app.get('/api/posts/resolved', requireAuth, async (req, res) => {
     // only your own resolved posts, newest first
     const history = await resolvedPosts
@@ -389,8 +362,6 @@ app.post('/api/profile/logout', upload.single('image'), (req, res) => {
     res.json(true)
 })
 
-//const users = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).users
-
 app.post(
     '/api/profile',
     requireAuth,
@@ -476,22 +447,39 @@ app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
     res.json(notification)
 })
 
+// each person has their own read status, so work it out for whoever is asking.
+// read: you have seen the newest message. seen: the other person has seen it
+const withReadStatus = (convo, email) => {
+    // older chats were saved before readBy existed, so fall back to the old read flag
+    const readBy = convo.readBy ?? (convo.read ? convo.owners : [])
+    const other = convo.owners.find((owner) => owner !== email)
+    return {
+        ...convo,
+        read: readBy.includes(email),
+        seen: Boolean(other) && readBy.includes(other),
+    }
+}
+
 app.get('/api/conversations', requireAuth, async (req, res) => {
     const ownedConversations = await conversations
         .find({ owners: req.user.email })
         .sort({ lastMessageAt: -1 })
         .populate('messages')
-    res.json(ownedConversations)
+        .lean()
+    res.json(
+        ownedConversations.map((convo) => withReadStatus(convo, req.user.email))
+    )
 })
 
 app.get('/api/conversations/:id', requireAuth, async (req, res) => {
     const convo = await conversations
         .findOne({ id: req.params.id, owners: req.user.email })
         .populate('messages')
+        .lean()
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
-    res.json(convo)
+    res.json(withReadStatus(convo, req.user.email))
 })
 
 // starts a chat about a post or returns the chat that already exists for that post
@@ -502,13 +490,13 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
     }
     const existing = await conversations.findOne({
         postId,
-        owners: { $in: [currentUser.email] },
+        owners: req.user.email,
     })
-    //temp fix
     const post = await posts.findOne({ id: postId })
     if (existing) {
         // send the full messages, not just their ids
-        return res.json(await existing.populate('messages'))
+        await existing.populate('messages')
+        return res.json(withReadStatus(existing.toObject(), req.user.email))
     }
     if (!post) {
         return res.status(404).json({ error: 'Post not found' })
@@ -525,24 +513,27 @@ app.post('/api/conversations', requireAuth, async (req, res) => {
         location: location ?? '',
         includeBounty: includeBounty ?? false,
         bounty: bounty ?? '',
-        read: true,
+        // nothing has been sent yet, so there is nothing unread
+        readBy: [post.email, req.user.email],
         messages: [],
     }
     await conversations.create(convo)
-    res.status(201).json(convo)
+    res.status(201).json(withReadStatus(convo, req.user.email))
 })
 
+// marks the chat as read for you only, not for the other person
 app.patch('/api/conversations/:id/read', requireAuth, async (req, res) => {
-    const convo = await conversations.findOne({
-        id: req.params.id,
-        owners: req.user.email,
-    })
+    const convo = await conversations
+        .findOneAndUpdate(
+            { id: req.params.id, owners: req.user.email },
+            { $addToSet: { readBy: req.user.email } },
+            { returnDocument: 'after' }
+        )
+        .lean()
     if (!convo) {
         return res.status(404).json({ error: 'Conversation not found' })
     }
-    convo.read = true
-    await convo.save()
-    res.json(convo)
+    res.json(withReadStatus(convo, req.user.email))
 })
 
 app.post(
@@ -588,7 +579,11 @@ app.post(
                 { id: req.params.id },
                 {
                     $push: { messages: sentMessage._id },
-                    $set: { lastMessageAt: new Date() },
+                    // only the sender has seen the new message so far
+                    $set: {
+                        lastMessageAt: new Date(),
+                        readBy: [message.sender],
+                    },
                 }
             ),
             recipientEmail &&

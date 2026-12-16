@@ -149,6 +149,8 @@ function App() {
                 {
                     ...convo,
                     read: true,
+                    // the other person has not seen the new message yet
+                    seen: false,
                     messages: [...convo.messages, message],
                 },
                 ...prev.filter((c) => String(c.id) !== String(convoId)),
