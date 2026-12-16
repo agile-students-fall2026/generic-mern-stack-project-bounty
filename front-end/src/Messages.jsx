@@ -1,18 +1,26 @@
 import './Messages.css'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
-const Messages = ({ currentUser, conversations }) => {
+const Messages = ({ currentUser, conversations, setConversations }) => {
     const [search, setSearch] = useState('')
+
+    useEffect(() => {
+        fetch('/api/conversations')
+            .then((res) => {
+                if (!res.ok) throw new Error('Failed to fetch conversations')
+                return res.json()
+            })
+            .then((data) => setConversations(data))
+            .catch(() => setError('Could not load conversations. Try again.'))
+    }, [setConversations])
 
     const filtered = conversations.filter((c) => {
         const otherIndex = c.owners[0] === currentUser.email ? 1 : 0
         const username = c.username?.[otherIndex] ?? 'uh oh'
         const item = c.item ?? 'no title'
         return (
-            username
-                .toLowerCase()
-                .includes(search.toLowerCase()) ||
+            username.toLowerCase().includes(search.toLowerCase()) ||
             item.toLowerCase().includes(search.toLowerCase())
         )
     })

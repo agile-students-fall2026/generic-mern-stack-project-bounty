@@ -6,10 +6,10 @@ const SignUp = (props) => {
     const navigate = useNavigate()
     const [errorText, setErrorText] = useState('')
 
-    const signUp = (e) => {
+    const signUp = async (e) => {
         e.preventDefault()
 
-        fetch('/api/account/create', {
+        await fetch('/api/account/create', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -30,6 +30,35 @@ const SignUp = (props) => {
             })
             .catch((err) => {
                 console.log(err)
+                setErrorText(err.toString())
+            })
+
+        await fetch('/api/account/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: e.target.elements.email.value,
+                password: e.target.elements.password.value,
+            }),
+        })
+            .then(async (response) => {
+                if (response.ok) {
+                    const userRes = await fetch('/api/account/me')
+                    const user = await userRes.json()
+                    props.setIsLoggedIn(true)
+                    props.setCurrentUser(user)
+                    navigate('/')
+                } else {
+                    if (response.status === 400) {
+                        throw new Error(
+                            'Account with email address does not exist'
+                        )
+                    }
+                    throw new Error('Password incorrect')
+                }
+            })
+            .catch((err) => {
+                console.error(err)
                 setErrorText(err.toString())
             })
     }

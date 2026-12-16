@@ -1,11 +1,17 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import app, { createToken } from '../app.js'
-import { connectTestDb, clearTestDb, disconnectTestDb, loginAs, logout } from './helpers.js'
+import {
+    connectTestDb,
+    clearTestDb,
+    disconnectTestDb,
+    loginAs,
+    logout,
+} from './helpers.js'
 import mongoose from 'mongoose'
 import '../db.js'
 
-describe('GET /api/user', function () {
+describe('GET /api/account/me', function () {
     it('responds with the user', async function () {
         this.timeout(60000)
         await connectTestDb()
@@ -16,17 +22,17 @@ describe('GET /api/user', function () {
             name: 'Tester',
             bio: 'Hi',
             picture: '/uploads/test.png',
-            email: 'tester@nyu.edu'
+            email: 'tester@nyu.edu',
         })
 
         const user = await users.create({
             email: 'tester@nyu.edu',
-            profile: profile._id
+            profile: profile._id,
         })
         const token = await createToken(user.email)
         await loginAs(user)
         const res = await request(app)
-            .get('/api/user')
+            .get('/api/account/me')
             .set('Cookie', `token=${token}`)
         expect(res.status).to.equal(200)
         expect(res.body).to.include.all.keys('email', 'profile')

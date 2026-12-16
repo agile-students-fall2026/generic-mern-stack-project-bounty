@@ -101,43 +101,6 @@ app.get('/api/account/me', requireAuth, (req, res) => {
 
 //const upload = multer({ storage: storage })
 
-// reset array to be used before each test to avoid post tests from affecting
-// later tests in checking length of array
-export const resetPosts = () => {
-    posts = [
-        {
-            id: 'test1',
-            email: 'test1@gmail.com',
-            username: 'Carol C.',
-            pfp: 'https://picsum.photos/200?random=2',
-            category: 'lost',
-            title: 'Lost Book',
-            desc: 'Please help!',
-            date: '2026-11-02',
-            time: '',
-            location: 'Bobst Library',
-            includeBounty: false,
-            bounty: '',
-        },
-        {
-            id: '0',
-            email: 'test0@gmail.com',
-            username: 'Alice A.',
-            pfp: 'https://picsum.photos/200?random=1',
-            category: 'lost',
-            title: 'Lost Wallet',
-            desc: 'Has anyone seen my wallet?',
-            date: '',
-            time: '',
-            location: 'Warren Weaver Hall, Rm. 109',
-            image: '',
-            includeBounty: false,
-            bounty: '',
-        },
-    ]
-    updateMockData('posts', posts)
-}
-
 //Current session user
 let currentUser = null
 
@@ -146,124 +109,164 @@ export const setCurrentUser = (user) => {
     currentUser = user
 }
 
-app.get('/api/user', requireAuth, async (req, res) => {
-    res.json(req.user)
-})
+// app.get('/api/user', requireAuth, async (req, res) => {
+//     res.json(req.user)
+// })
 
 app.get('/api/posts', async (req, res) => {
     res.json(await posts.find().sort({ _id: -1 }))
 })
 
-app.post('/api/posts', requireAuth, upload.single('image'), async (req, res) => {
-    const {
-        category,
-        title,
-        desc,
-        date,
-        time,
-        location,
-        bounty,
-    } = req.body
-    if (!title || !title.trim() || !desc || !desc.trim()) {
-        return res
-            .status(400)
-            .json({ error: 'Title and description are required' })
+app.post(
+    '/api/posts',
+    requireAuth,
+    upload.single('image'),
+    async (req, res) => {
+        const { category, title, desc, date, time, location, bounty } = req.body
+        if (!title || !title.trim() || !desc || !desc.trim()) {
+            return res
+                .status(400)
+                .json({ error: 'Title and description are required' })
+        }
+        const includeBounty = req.body.includeBounty === 'true'
+        if (includeBounty && (!bounty || !bounty.trim())) {
+            return res
+                .status(400)
+                .json({ error: 'If including bounty, bounty is required' })
+        }
+        const newPost = {
+            id: crypto.randomUUID(),
+            email: req.user.email,
+            username: req.user.profile.name,
+            pfp: req.user.profile.picture,
+            category: category || 'lost',
+            title: title.trim(),
+            desc: desc.trim(),
+            date,
+            time,
+            location,
+            image: req.file
+                ? await uploadImage(req.file)
+                : req.body.image || null,
+            includeBounty,
+            bounty: includeBounty ? Number(bounty.trim()) : null,
+        }
+        // posts.insertOne(newPost)
+        await posts.create(newPost)
+        // successfully created new post
+        res.status(201).json(newPost)
     }
-    const includeBounty = req.body.includeBounty === 'true'
-    if (includeBounty && (!bounty || !bounty.trim())) {
-        return res
-            .status(400)
-            .json({ error: 'If including bounty, bounty is required' })
-    }
-    const newPost = {
-        id: crypto.randomUUID(),
-        email: req.user.email,
-        username: req.user.profile.name,
-        pfp: req.user.profile.picture,
-        category: category || 'lost',
-        title: title.trim(),
-        desc: desc.trim(),
-        date,
-        time,
-        location,
-        image: req.file ? await uploadImage(req.file) : null,
-        includeBounty,
-        bounty: includeBounty ? bounty.trim() : '',
-    }
-    // posts.insertOne(newPost)
-    await posts.create(newPost)
-    // successfully created new post
-    res.status(201).json(newPost)
-})
+)
 
-app.post('/api/posts/edit', upload.single('image'), async (req, res) => {
-    const {
-        id,
-        email,
-        username,
-        pfp,
-        category,
-        title,
-        desc,
-        date,
-        time,
-        location,
-        image,
-        // includeBounty,
-        bounty,
-    } = req.body
-    if (!title || !title.trim() || !desc || !desc.trim()) {
-        return res
-            .status(400)
-            .json({ error: 'Title and description are required' })
+app.post(
+    '/api/posts/edit',
+    requireAuth,
+    upload.single('image'),
+    async (req, res) => {
+        const {
+            id,
+            email,
+            username,
+            pfp,
+            category,
+            title,
+            desc,
+            date,
+            time,
+            location,
+            bounty,
+        } = req.body
+        if (!title || !title.trim() || !desc || !desc.trim()) {
+            return res
+                .status(400)
+                .json({ error: 'Title and description are required' })
+        }
+        const includeBounty = req.body.includeBounty === 'true'
+        if (includeBounty && (!bounty || !bounty.trim())) {
+            return res
+                .status(400)
+                .json({ error: 'If including bounty, bounty is required' })
+        }
+        const existing = await posts.findOne({ id: id })
+        if (!existing) {
+            return res
+                .status(400)
+                .json({ error: 'Trying to edit a non existing post' })
+        }
+        const targetPost = await posts.findOne({ id: id })
+        const editedPost = {
+            id: targetPost.id,
+            email,
+            username,
+            pfp,
+            category: category || 'lost',
+            title: title.trim(),
+            desc: desc.trim(),
+            date,
+            time,
+            location,
+            image: req.file ? await uploadImage(req.file) : targetPost.image,
+            includeBounty,
+            bounty: includeBounty ? Number(req.body.bounty) : bounty,
+        }
+        await posts.findOneAndReplace({ id: id }, editedPost)
+        await conversations.updateMany(
+            { postId: editedPost.id },
+            {
+                $set: {
+                    item: editedPost.title,
+                    location: editedPost.location,
+                    includeBounty: editedPost.includeBounty,
+                    bounty: editedPost.bounty,
+                },
+            }
+        )
+        const convos = await conversations.find({ postId: editedPost.id })
+        await Promise.all(
+            convos.map(async (c) => {
+                const convoId = c.id
+                const notifs = await notifications.find({
+                    path: `/messages/${convoId}`,
+                })
+
+                await Promise.all(
+                    notifs.map(async (n) => {
+                        const text = n.description
+                            .slice(n.description.indexOf(':') + 1)
+                            .trim()
+                        await notifications.updateOne(
+                            { _id: n._id },
+                            {
+                                $set: {
+                                    description:
+                                        `About ${editedPost.title}: ` + text,
+                                },
+                            }
+                        )
+                    })
+                )
+            })
+        )
+
+        res.status(201).json(editedPost)
     }
-    const includeBounty = req.body.includeBounty === 'true'
-    if (includeBounty && (!bounty || !bounty.trim())) {
-        return res
-            .status(400)
-            .json({ error: 'If including bounty, bounty is required' })
-    }
-    const existing = await posts.findOne({ id: id })
-    if (!existing) {
-        return res
-            .status(400)
-            .json({ error: 'Trying to edit a non existing post' })
-    }
-    const targetPost = await posts.findOne({ id: id })
-    const editedPost = {
-        id: targetPost.id,
-        email,
-        username,
-        pfp,
-        category: category || 'lost',
-        title: title.trim(),
-        desc: desc.trim(),
-        date,
-        time,
-        location,
-        image: req.file ? await uploadImage(req.file) : targetPost.image,
-        includeBounty,
-        bounty,
-    }
-    await posts.findOneAndReplace({ id: id }, editedPost)
-    //posts[posts.indexOf(targetPost)] = editedPost
-    // console.log(posts)
-    //updateMockData('posts', posts)
-    res.status(201).json(editedPost)
-})
+)
 
 // used to resolve posts, i.e. delete from back-end... should also be used in the
 // delete for edit posts
-app.delete('/api/posts/:id', async (req, res) => {
+app.delete('/api/posts/:id', requireAuth, async (req, res) => {
     const id = req.params.id
-    const existing = await posts.find({ id: id })
-    //const index = posts.findIndex((post) => post.id === id)
+    const existing = await posts.findOne({ id: id })
 
-    if (existing.length == 0) {
+    if (!existing) {
         return res.status(404).json({ error: 'Post id not found' })
     }
+    if (existing.email !== req.user.email) {
+        return res
+            .status(403)
+            .json({ error: 'Users can only delete posts that belong to them' })
+    }
     await posts.deleteOne({ id: id })
-    //updateMockData('posts', posts)
     res.status(200).json({ message: 'success delete' })
 })
 
@@ -365,11 +368,6 @@ let profile = JSON.parse(fs.readFileSync(mockDataPath, 'utf8')).profile
 
 //use as a backup
 app.get('/api/profile', requireAuth, async (req, res) => {
-    if (!req.user) {
-        return res.status(401).json({ error: 'You need to be logged in.' })
-    }
-    // profile = await profiles.findOne({ email: currentUser.email })
-    //profile = currentUser.profile
     return res.json(req.user.profile)
 })
 
@@ -387,18 +385,20 @@ app.post(
     requireAuth,
     upload.single('image'),
     async (req, res) => {
-        if (!req.user) {
-            return res.status(401).json({ error: 'You need to be logged in.' })
-        }
         const { name, bio } = req.body
         if (!name || !name.trim()) {
             return res.status(400).json({ error: 'Name is required' })
         }
+        const existingProfile = await profiles.findOne({
+            email: req.user.email,
+        })
         const temp = req.user
         const tempProfile = {
             name: name.trim(),
             bio: (bio || '').trim(),
-            picture: req.file ? await uploadImage(req.file) : req.user.profile.picture,
+            picture: req.file
+                ? await uploadImage(req.file)
+                : req.body.picture || existingProfile.picture,
             email: temp.email,
         }
         await profiles.updateOne({ email: req.user.email }, tempProfile)
@@ -413,15 +413,15 @@ app.post(
         )
         const convos = await conversations.find({ owners: req.user.email })
         await Promise.all(
-            convos.map(async c => {
+            convos.map(async (c) => {
                 const index = c.owners.indexOf(req.user.email)
                 await conversations.updateOne(
-                    { _id: c._id }, 
+                    { _id: c._id },
                     {
                         $set: {
-                            [`username.${index}`]: tempProfile.name, 
-                            [`pfp.${index}`]: tempProfile.picture, 
-                        }
+                            [`username.${index}`]: tempProfile.name,
+                            [`pfp.${index}`]: tempProfile.picture,
+                        },
                     }
                 )
             })
@@ -438,32 +438,6 @@ app.post(
         return res.json(tempProfile)
     }
 )
-
-// export const resetNotifications = () => {
-//     notifications = [
-//         {
-//             id: '0',
-//             title: 'New message • Alice A.',
-//             description: 'Hey, did you find my wallet?',
-//             time: 'Today · 2:04 PM',
-//             read: false,
-//             link: 'Open Conversation',
-//             path: '/messages/0',
-//             pfp: 'https://picsum.photos/200?random=1',
-//         },
-//         {
-//             id: '2',
-//             title: 'New message • Bob B.',
-//             description: 'I think I found your keys!',
-//             time: 'Today · 1:35 PM',
-//             read: false,
-//             link: 'Open Conversation',
-//             path: '/messages/2',
-//             pfp: 'https://picsum.photos/200?random=3',
-//         },
-//     ]
-//     updateMockData('notifications', notifications)
-// }
 
 app.get('/api/notifications', requireAuth, async (req, res) => {
     res.json(
@@ -589,22 +563,13 @@ app.get('/api/conversations/:id', async (req, res) => {
 })
 
 // starts a chat about a post or returns the chat that already exists for that post
-app.post('/api/conversations', async (req, res) => {
-    const {
-        postId,
-        email,
-        username,
-        pfp,
-        item,
-        location,
-        includeBounty,
-        bounty,
-    } = req.body
+app.post('/api/conversations', requireAuth, async (req, res) => {
+    const { postId, email, username, pfp, item, location, bounty } = req.body
     if (postId === undefined || postId === null || postId === '') {
         return res.status(400).json({ error: 'Post id is required' })
     }
     const existing = await conversations.findOne({
-        id: postId,
+        postId,
         owners: { $in: [currentUser.email] },
     })
     //temp fix
@@ -617,13 +582,14 @@ app.post('/api/conversations', async (req, res) => {
     if (existing) {
         return res.json(existing)
     }
+    const includeBounty = req.body.includeBounty === 'true'
     const convo = {
         id: crypto.randomUUID(),
         postId,
         email: post.email ?? '',
-        owners: [post.email, currentUser?.email],
-        username: [post.username, currentUser?.profile.name],
-        pfp: [post.pfp, currentUser?.profile.picture],
+        owners: [post.email, req.user.email],
+        username: [post.username, req.user.profile.name],
+        pfp: [post.pfp, req.user.profile.picture],
         item: item ?? '',
         location: location ?? '',
         includeBounty: includeBounty ?? false,
@@ -633,7 +599,6 @@ app.post('/api/conversations', async (req, res) => {
     }
     conversations.insertOne(convo)
     //conversations.unshift(convo)
-    //updateMockData('conversations', conversations)
     res.status(201).json(convo)
 })
 
@@ -733,7 +698,6 @@ app.post(
         }
         //conversations.replaceOne({id: req.params.id}, convo)
         //conversations[index] = convo
-        //updateMockData('conversations', conversations)
         res.status(201).json(message)
     }
 )
@@ -787,7 +751,6 @@ app.post('/api/account/password', async (req, res) => {
     )
     currentUser = await users.findOne({ email: currentUser.email })
     //users.updateOne()
-    //updateMockData('users', users)
     res.json({ message: 'Password updated' })
 })
 
@@ -838,10 +801,8 @@ app.post('/api/account/create', async (req, res) => {
     })
     // await users.create(newUser)
     //users.push(newUser)
-    //updateMockData('users', users)
     currentUser = newUser
     profile = baseProfile
-    //updateMockData('profile', newUser.profile)
     sendToken(res, email)
     res.json({ message: 'Account created' })
 })
@@ -862,7 +823,6 @@ app.post('/api/account/login', async (req, res) => {
     }
     currentUser = user
     profile = user.profile //await profiles.findOne({ email: email })
-    // updateMockData('profile', profile)
     sendToken(res, email)
     res.json({ message: 'Logged in' })
 })
@@ -886,7 +846,6 @@ app.post('/api/account/recovery', async (req, res) => {
     modification['password'] = hash
     await users.updateOne({ email: email }, { $set: { password: hash } })
     //users[user] = modification
-    //updateMockData('users', users)
     res.json({ message: 'Logged in' })
 })
 

@@ -278,7 +278,7 @@ const PostForm = (props) => {
                                 <input
                                     type="number"
                                     min="0.01"
-                                    step="any"
+                                    step="0.01"
                                     id="bounty"
                                     name="bounty"
                                     value={formData.bounty}

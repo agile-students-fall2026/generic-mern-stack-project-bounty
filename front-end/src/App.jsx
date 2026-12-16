@@ -27,7 +27,7 @@ function App() {
     const [authLoading, setAuthLoading] = useState(true)
 
     useEffect(() => {
-        fetch('/api/user')
+        fetch('/api/account/me')
             .then(async (res) => {
                 if (!res.ok) {
                     setIsLoggedIn(false)
@@ -238,6 +238,7 @@ function App() {
                         path="/new-post"
                         element={
                             <NewPost
+                                setCurrentUser={setCurrentUser}
                                 currentUser={currentUser}
                                 postsData={postsData}
                                 setPostsData={setPostsData}
@@ -248,6 +249,7 @@ function App() {
                         path="/edit-post/:id"
                         element={
                             <EditPost
+                                setCurrentUser={setCurrentUser}
                                 currentUser={currentUser}
                                 fetchPosts={fetchPosts}
                                 postsData={postsData}
@@ -285,6 +287,7 @@ function App() {
                             <Messages
                                 currentUser={currentUser}
                                 conversations={conversations}
+                                setConversations={setConversations}
                             />
                         }
                     />
@@ -325,15 +328,20 @@ function App() {
                     <Route
                         path="/login"
                         element={
-                            <Login 
-                                setIsLoggedIn={setIsLoggedIn} 
+                            <Login
+                                setIsLoggedIn={setIsLoggedIn}
                                 setCurrentUser={setCurrentUser}
                             />
                         }
                     />
                     <Route
                         path="/signup"
-                        element={<SignUp setIsLoggedIn={setIsLoggedIn} />}
+                        element={
+                            <SignUp
+                                setIsLoggedIn={setIsLoggedIn}
+                                setCurrentUser={setCurrentUser}
+                            />
+                        }
                     />
                     <Route
                         path="/forgotpassword"

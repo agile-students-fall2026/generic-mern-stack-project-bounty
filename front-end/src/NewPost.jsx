@@ -7,6 +7,22 @@ import PostForm from './PostForm'
 const NewPost = (props) => {
     const [isSubmitted, setIsSubmitted] = useState(false)
 
+    useEffect(() => {
+        fetch('/api/account/me')
+            .then((res) => {
+                if (!res.ok) throw new Error('Failed to fetch profile')
+                return res.json()
+            })
+            .then((data) => {
+                props.setCurrentUser(data)
+            })
+            .catch((err) => console.error(err))
+    }, [])
+
+    if (!props.currentUser) {
+        return <p>Loading...</p>
+    }
+
     return (
         <div className="newPost">
             {!isSubmitted && <h1>Create Post</h1>}
