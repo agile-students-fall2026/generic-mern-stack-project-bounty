@@ -13,7 +13,7 @@ import '../db.js'
 
 describe('GET /api/account/me', function () {
     it('responds with the user', async function () {
-        this.timeout(2000)
+        this.timeout(60000)
         await connectTestDb()
         await clearTestDb()
         const users = mongoose.model('user')

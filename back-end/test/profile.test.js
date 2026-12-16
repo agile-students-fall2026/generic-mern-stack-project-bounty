@@ -1,7 +1,13 @@
 import { expect } from 'chai'
 import request from 'supertest'
 import app, { createToken } from '../app.js'
-import { connectTestDb, clearTestDb, disconnectTestDb } from './helpers.js'
+import {
+    connectTestDb,
+    clearTestDb,
+    disconnectTestDb,
+    loginAs,
+    logout,
+} from './helpers.js'
 import mongoose from 'mongoose'
 import '../db.js'
 
@@ -198,6 +204,7 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${otherToken}`)
             .send(post)
         const postId = postRes.body.id
+        // console.log('Post res:', postRes.status, postRes.body)
         expect(postRes.status).to.equal(201)
 
         let convo = {
@@ -211,6 +218,7 @@ describe('POST /api/profile', function () {
             .set('Cookie', `token=${token}`)
             .send(convo)
         const convoId = convoRes.body.id
+        // console.log('Convo res:', convoRes.status, convoRes.body)
         expect(convoRes.status).to.equal(201)
 
         let msg = {
@@ -221,6 +229,7 @@ describe('POST /api/profile', function () {
             .post(`/api/conversations/${convoId}/messages`)
             .set('Cookie', `token=${token}`)
             .send(msg)
+        // console.log('Msg res:', msgRes.status, msgRes.body)
         expect(msgRes.status).to.equal(201)
 
         const res = await request(app)
@@ -235,7 +244,7 @@ describe('POST /api/profile', function () {
 
         let notifs = await request(app)
             .get('/api/notifications')
-            .set('Cookie', `token=${token}`)
+            .set('Cookie', `token=${otherToken}`)
         notifs = notifs.body.filter(
             (notif) => notif.senderEmail === 'tester@nyu.edu'
         )

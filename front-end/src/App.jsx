@@ -238,6 +238,7 @@ function App() {
                         path="/new-post"
                         element={
                             <NewPost
+                                setCurrentUser={setCurrentUser}
                                 currentUser={currentUser}
                                 postsData={postsData}
                                 setPostsData={setPostsData}
@@ -248,6 +249,7 @@ function App() {
                         path="/edit-post/:id"
                         element={
                             <EditPost
+                                setCurrentUser={setCurrentUser}
                                 currentUser={currentUser}
                                 fetchPosts={fetchPosts}
                                 postsData={postsData}
@@ -334,7 +336,12 @@ function App() {
                     />
                     <Route
                         path="/signup"
-                        element={<SignUp setIsLoggedIn={setIsLoggedIn} />}
+                        element={
+                            <SignUp
+                                setIsLoggedIn={setIsLoggedIn}
+                                setCurrentUser={setCurrentUser}
+                            />
+                        }
                     />
                     <Route
                         path="/forgotpassword"
