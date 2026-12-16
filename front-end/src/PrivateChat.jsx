@@ -37,7 +37,7 @@ const PrivateChat = ({
             .catch(() => setError('Could not load conversations. Try again.'))
 
         if (!convo || convo.read) return
-        fetch('/api/user')
+        fetch('/api/account/me')
             .then((res) => {
                 if (!res.ok) throw new Error('Failed to fetch profile')
                 return res.json()

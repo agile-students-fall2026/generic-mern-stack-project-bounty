@@ -109,9 +109,9 @@ export const setCurrentUser = (user) => {
     currentUser = user
 }
 
-app.get('/api/user', requireAuth, async (req, res) => {
-    res.json(req.user)
-})
+// app.get('/api/user', requireAuth, async (req, res) => {
+//     res.json(req.user)
+// })
 
 app.get('/api/posts', async (req, res) => {
     res.json(await posts.find().sort({ _id: -1 }))

@@ -27,7 +27,7 @@ function App() {
     const [authLoading, setAuthLoading] = useState(true)
 
     useEffect(() => {
-        fetch('/api/user')
+        fetch('/api/account/me')
             .then(async (res) => {
                 if (!res.ok) {
                     setIsLoggedIn(false)

@@ -19,7 +19,7 @@ const Login = (props) => {
         })
             .then(async (response) => {
                 if (response.ok) {
-                    const userRes = await fetch('/api/user')
+                    const userRes = await fetch('/api/account/me')
                     const user = await userRes.json()
                     props.setIsLoggedIn(true)
                     props.setCurrentUser(user)
