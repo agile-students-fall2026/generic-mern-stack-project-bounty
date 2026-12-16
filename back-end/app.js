@@ -5,6 +5,7 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import cookieParser from 'cookie-parser'
 import mongoose from 'mongoose'
+import { body, validationResult } from 'express-validator'
 import './db.js'
 
 const app = express()
@@ -50,6 +51,55 @@ const sendToken = (res, email) => {
     })
 }
 
+// runs the checks, then sends back the first error if any of them failed
+const validate = (checks) => [
+    ...checks,
+    (req, res, next) => {
+        const errors = validationResult(req)
+        if (!errors.isEmpty()) {
+            return res.status(400).json({ error: errors.array()[0].msg })
+        }
+        next()
+    },
+]
+
+// title and description can't be blank, and a bounty is needed if the post has one
+const postCheck = validate([
+    body(['title', 'desc'])
+        .isString()
+        .trim()
+        .notEmpty()
+        .withMessage('Title and description are required'),
+    body('bounty')
+        .if(body('includeBounty').equals('true'))
+        .isString()
+        .trim()
+        .notEmpty()
+        .withMessage('If including bounty, bounty is required'),
+])
+
+const historyCheck = validate([
+    body(['title', 'category'])
+        .notEmpty()
+        .withMessage('Title and category are required'),
+])
+
+const profileCheck = validate([
+    body('name').isString().trim().notEmpty().withMessage('Name is required'),
+])
+
+const chatCheck = validate([
+    body('postId').notEmpty().withMessage('Post id is required'),
+])
+
+const messageCheck = validate([
+    body('text')
+        .isString()
+        .trim()
+        .notEmpty()
+        .withMessage('Message text is required'),
+])
+
 // only lets the request through if it has a valid token
 export const requireAuth = async (req, res, next) => {
     const token = req.cookies?.token
@@ -93,27 +143,18 @@ app.post(
     '/api/posts',
     requireAuth,
     upload.single('image'),
+    postCheck,
     async (req, res) => {
         const { category, title, desc, date, time, location, bounty } = req.body
-        if (!title || !title.trim() || !desc || !desc.trim()) {
-            return res
-                .status(400)
-                .json({ error: 'Title and description are required' })
-        }
         const includeBounty = req.body.includeBounty === 'true'
-        if (includeBounty && (!bounty || !bounty.trim())) {
-            return res
-                .status(400)
-                .json({ error: 'If including bounty, bounty is required' })
-        }
         const newPost = {
             id: crypto.randomUUID(),
             email: req.user.email,
             username: req.user.profile.name,
             pfp: req.user.profile.picture,
             category: category || 'lost',
-            title: title.trim(),
-            desc: desc.trim(),
+            title,
+            desc,
             date,
             time,
             location,
@@ -121,7 +162,7 @@ app.post(
                 ? await uploadImage(req.file)
                 : req.body.image || null,
             includeBounty,
-            bounty: includeBounty ? Number(bounty.trim()) : null,
+            bounty: includeBounty ? Number(bounty) : null,
         }
         // successfully created new post
         res.status(201).json(await posts.create(newPost))
@@ -132,6 +173,7 @@ app.post(
     '/api/posts/edit',
     requireAuth,
     upload.single('image'),
+    postCheck,
     async (req, res) => {
         const {
             id,
@@ -146,32 +188,21 @@ app.post(
             location,
             bounty,
         } = req.body
-        if (!title || !title.trim() || !desc || !desc.trim()) {
-            return res
-                .status(400)
-                .json({ error: 'Title and description are required' })
-        }
         const includeBounty = req.body.includeBounty === 'true'
-        if (includeBounty && (!bounty || !bounty.trim())) {
-            return res
-                .status(400)
-                .json({ error: 'If including bounty, bounty is required' })
-        }
-        const existing = await posts.findOne({ id: id })
-        if (!existing) {
+        const targetPost = await posts.findOne({ id: id })
+        if (!targetPost) {
             return res
                 .status(400)
                 .json({ error: 'Trying to edit a non existing post' })
         }
-        const targetPost = await posts.findOne({ id: id })
         const editedPost = {
             id: targetPost.id,
             email,
             username,
             pfp,
             category: category || 'lost',
-            title: title.trim(),
-            desc: desc.trim(),
+            title,
+            desc,
             date,
             time,
             location,
@@ -253,13 +284,8 @@ app.get('/api/posts/resolved', requireAuth, async (req, res) => {
     res.json(history)
 })
 
-app.post('/api/posts/resolved', requireAuth, async (req, res) => {
+app.post('/api/posts/resolved', requireAuth, historyCheck, async (req, res) => {
     const { title, category, location, date } = req.body
-    if (!title || !category) {
-        return res
-            .status(400)
-            .json({ error: 'Title and category are required' })
-    }
     const post = {
         email: req.user.email,
         title,
@@ -377,17 +403,15 @@ app.post(
     '/api/profile',
     requireAuth,
     upload.single('image'),
+    profileCheck,
     async (req, res) => {
         const { name, bio } = req.body
-        if (!name || !name.trim()) {
-            return res.status(400).json({ error: 'Name is required' })
-        }
         const existingProfile = await profiles.findOne({
             email: req.user.email,
         })
         const temp = req.user
         const tempProfile = {
-            name: name.trim(),
+            name,
             bio: (bio || '').trim(),
             picture: req.file
                 ? await uploadImage(req.file)
@@ -494,11 +518,8 @@ app.get('/api/conversations/:id', requireAuth, async (req, res) => {
 })
 
 // starts a chat about a post or returns the chat that already exists for that post
-app.post('/api/conversations', requireAuth, async (req, res) => {
+app.post('/api/conversations', requireAuth, chatCheck, async (req, res) => {
     const { postId, email, username, pfp, item, location, bounty } = req.body
-    if (postId === undefined || postId === null || postId === '') {
-        return res.status(400).json({ error: 'Post id is required' })
-    }
     const existing = await conversations.findOne({
         postId,
         owners: req.user.email,
@@ -551,6 +572,7 @@ app.post(
     '/api/conversations/:id/messages',
     requireAuth,
     upload.single('image'),
+    messageCheck,
     async (req, res) => {
         const convo = await conversations.findOne({
             id: req.params.id,
@@ -560,9 +582,6 @@ app.post(
             return res.status(404).json({ error: 'Conversation not found' })
         }
         const { text, sender } = req.body
-        if (typeof text !== 'string' || !text.trim()) {
-            return res.status(400).json({ error: 'Message text is required' })
-        }
         const yours = convo.owners.indexOf(currentUser.email)
         const other = 1 - yours
         const message = {
@@ -571,7 +590,7 @@ app.post(
                 sender === currentUser.email
                     ? currentUser.email
                     : convo.owners[other],
-            text: text.trim(),
+            text,
             image: req.file ? await uploadImage(req.file) : null,
             time: new Date().toLocaleTimeString('en-US', {
                 hour: 'numeric',
