@@ -617,23 +617,23 @@ app.post(
                 }
             ),
             recipientEmail &&
-                notifications.create({
-                    id: crypto.randomUUID(),
-                    email: recipientEmail,
-                    senderEmail: `${convo.owners[senderIndex]}`,
-                    title: `New message • ${convo.username[senderIndex] ?? ''}`,
-                    description: `About ${convo.item}: ${message.text}`,
-                    time: new Date().toLocaleString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        hour: 'numeric',
-                        minute: '2-digit',
-                    }),
-                    read: false,
-                    link: 'Open Conversation',
-                    path: `/messages/${convo.id}`,
-                    pfp: convo.pfp[senderIndex] ?? '',
+            notifications.create({
+                id: crypto.randomUUID(),
+                email: recipientEmail,
+                senderEmail: `${convo.owners[senderIndex]}`,
+                title: `New message • ${convo.username[senderIndex] ?? ''}`,
+                description: `About ${convo.item}: ${message.text}`,
+                time: new Date().toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
                 }),
+                read: false,
+                link: 'Open Conversation',
+                path: `/messages/${convo.id}`,
+                pfp: convo.pfp[senderIndex] ?? '',
+            }),
         ])
         res.status(201).json(message)
     }
@@ -655,14 +655,9 @@ const checkPassword = async (password, hash) => {
     return passCheck
 }
 
-app.post('/api/account/password', async (req, res) => {
+app.post('/api/account/password', requireAuth, async (req, res) => {
     //This do be broken
     const { currentPassword, newPassword } = req.body
-    if (!currentUser) {
-        return res.status(401).json({
-            error: 'You need to be logged in to change your password.',
-        })
-    }
     // stored passwords are hashed, so compare with bcrypt instead of ===
     const correct = await checkPassword(
         currentPassword || '',
