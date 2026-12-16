@@ -1,5 +1,4 @@
 import './NewPost.css'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import PostForm from './PostForm'

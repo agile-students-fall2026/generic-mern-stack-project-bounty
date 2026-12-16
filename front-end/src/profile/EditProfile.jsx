@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import ProfilePicture from './ProfilePicture'
 
-function EditProfile({ profile, onSave, onCancel, callProfile, switchMode }) {
+function EditProfile({ profile, onSave, onCancel }) {
     const [name, setName] = useState(profile.name)
     const [bio, setBio] = useState(profile.bio)
     const [pictureFile, setPictureFile] = useState(undefined)
     const [picture, setPicture] = useState(profile.picture)
     const fileInput = useRef(null)
 
-    const updateProfileData = (e) => {
+    const updateProfileData = () => {
         const formData = new FormData()
         formData.append('name', name ? name.trim() : name)
         formData.append('bio', bio ? bio.trim() : bio)

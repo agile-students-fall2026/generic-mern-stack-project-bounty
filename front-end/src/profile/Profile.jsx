@@ -59,7 +59,6 @@ function Profile({ setCurrentUser, setIsLoggedIn }) {
                 profile={profile}
                 onSave={saveProfile}
                 onCancel={() => setEditing(false)}
-                callProfile={callProfile}
             />
         )
     }

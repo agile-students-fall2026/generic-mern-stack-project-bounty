@@ -1,6 +1,5 @@
 import './PostForm.css'
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
 import Confirmation from './Confirmation'
 
 const PostForm = (props) => {
