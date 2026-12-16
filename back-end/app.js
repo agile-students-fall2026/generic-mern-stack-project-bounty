@@ -21,20 +21,12 @@ const notifications = mongoose.model('notification')
 app.use(express.json())
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
-//app.use('/uploads', express.static('public/uploads'))
 
 // mock data for now, until the database is set up next sprint
 app.get('/api/mockData', (req, res) => {
     const data = JSON.parse(fs.readFileSync(mockDataPath, 'utf8'))
     res.json(data)
 })
-
-//So that data can persist between sessions
-const updateMockData = (item, newData) => {
-    const data = JSON.parse(fs.readFileSync(mockDataPath, 'utf8'))
-    data[item] = newData
-    fs.writeFileSync(mockDataPath, JSON.stringify(data, null, 2))
-}
 
 // taken from express lecture notes
 // enable file uploads saved to disk in a directory named 'public/uploads'
@@ -80,7 +72,6 @@ export const requireAuth = async (req, res, next) => {
     try {
         const { email } = jwt.verify(token, JWT_SECRET)
         const user = await users.findOne({ email: email }).populate('profile')
-        // const user = await users.findOne({ email }).populate('profile')
         if (!user) {
             return res.status(401).json({ error: 'You need to be logged in.' })
         }
@@ -108,10 +99,6 @@ let currentUser = null
 export const setCurrentUser = (user) => {
     currentUser = user
 }
-
-// app.get('/api/user', requireAuth, async (req, res) => {
-//     res.json(req.user)
-// })
 
 app.get('/api/posts', async (req, res) => {
     res.json(await posts.find().sort({ _id: -1 }))
@@ -270,11 +257,6 @@ app.delete('/api/posts/:id', requireAuth, async (req, res) => {
     await posts.deleteOne({ id: id })
     res.status(200).json({ message: 'success delete' })
 })
-
-// resolved posts start from the mock data and new ones are added when a post is resolved
-//const resolvedPosts = JSON.parse(
-//    fs.readFileSync(mockDataPath, 'utf8')
-//).resolvedPosts
 
 app.get('/api/posts/resolved', requireAuth, async (req, res) => {
     // only your own resolved posts, newest first
@@ -707,7 +689,6 @@ app.post('/api/account/create', async (req, res) => {
     const { fullName, email, password, securityQuestion, securityAnswer } =
         req.body
     const existing = await users.find({ email: email })
-    console.log(existing)
     //const existing = users.some((u) => String(u.email) === email)
     if (existing.length != 0) {
         return res

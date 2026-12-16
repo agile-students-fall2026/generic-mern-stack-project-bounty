@@ -6,7 +6,6 @@ const PostElement = (props) => {
     const [showOptions, setShowOptions] = useState(false)
 
     const toggleOptions = () => {
-        props.setShowAllOptions((prev) => !prev)
         setShowOptions((prev) => !prev)
     }
 
@@ -57,7 +56,6 @@ const PostElement = (props) => {
                         ...
                     </button>
                 </div>
-                {/* doesn't work yet. needs to be based on ids not text, but yeah it works for demo */}
                 {showOptions && (
                     <div className="buttons">
                         {props.email === props.currentUser.email && (
